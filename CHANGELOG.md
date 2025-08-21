@@ -6,3 +6,10 @@ All notable changes to this project will be documented in this file.
 
 - Renamed Excel files to `training_data_round1.xlsx` and `training_data_round2.xlsx` and updated references in notebooks.
 - Updated `ax_optimisation.ipynb` to use a custom GenerationStrategy that skips Sobol and uses `BOTORCH_MODULAR` directly.
+
+## [0.1.2] - 2025-08-21
+
+- Migrated training datasets from Excel to CSV: added `training_data_round1.csv` and `training_data_round2.csv`.
+- Updated `ax_optimisation.ipynb` and `baybe.ipynb` to load data via `pandas.read_csv`.
+- Removed legacy `.xlsx` files from the repository.
+- Created a local Python virtual environment (`.venv`) and installed `pandas`/`openpyxl` to support one-time conversion.
