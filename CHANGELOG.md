@@ -13,3 +13,7 @@ All notable changes to this project will be documented in this file.
 - Updated `ax_optimisation.ipynb` and `baybe.ipynb` to load data via `pandas.read_csv`.
 - Removed legacy `.xlsx` files from the repository.
 - Created a local Python virtual environment (`.venv`) and installed `pandas`/`openpyxl` to support one-time conversion.
+ - Added `environment.yml` for reproducible Conda-based setup (python 3.13, core scientific stack, and pip extras for Ax/BoTorch/BayBE).
+
+### Patch
+- Fixed a misspelt CSV header: `bis:mono cocnentration ` -> `bis:mono concentration` in both CSV files.

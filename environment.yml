@@ -1,0 +1,17 @@
+name: indophenine-bo
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python<=3.13
+  - pip
+  - numpy<=2.2
+  - pandas
+  - matplotlib
+  - seaborn
+  - scikit-learn
+  - shap
+  - plotly
+  - pytorch::pytorch  # optional: for BoTorch/Ax if using GPU-backed features
+  - pip:
+      - ax-platform<1
