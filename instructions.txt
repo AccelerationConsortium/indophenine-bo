@@ -1,0 +1,5 @@
+1. Use AX for the implementation and GPR models. No random forest or any other model to be used here
+2. No sycophancy, prioritise objectiveness
+3. No print statements, unless I ask for them
+4. No summary code blocks
+5. CW English for standardisation
