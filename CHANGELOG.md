@@ -17,3 +17,9 @@ All notable changes to this project will be documented in this file.
 
 ### Patch
 - Fixed a misspelt CSV header: `bis:mono cocnentration ` -> `bis:mono concentration` in both CSV files.
+
+## [0.1.3] - 2025-08-26
+
+- Updated `ax_optimisation.ipynb` to enforce a composition constraint (isatin + edot <= 5.0 mL) by removing `toluene` from Ax parameters and computing it as `5.0 - (isatin + edot)` after generation.
+- Switched Ax to a BoTorch-only GenerationStrategy (BOTORCH_MODULAR with no Sobol warmup) and batched `get_next_trials`.
+- Replaced the post-generation volume filtering section with constraint-backed generation and updated the explanatory markdown accordingly.
