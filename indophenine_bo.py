@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Chemical Reaction Optimisation using Ax
 
@@ -25,7 +24,6 @@ from ax.modelbridge.cross_validation import cross_validate
 from ax.plot.diagnostic import interact_cross_validation_plotly
 from ax.plot.feature_importances import (
     plot_feature_importance_by_feature_plotly,
-    plot_feature_importance_by_metric_plotly,
 )
 from ax.modelbridge.generation_strategy import GenerationStrategy, GenerationStep
 from ax.modelbridge.registry import Models
@@ -370,7 +368,9 @@ try:
         cv_plot = interact_cross_validation_plotly(cv_results)
         if cv_plot is not None:
             cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
+            cv_plot.write_html(os.path.join(PLOTS_DIR, "cross_validation.html"))
             print(f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}")
+            print(f"Cross-validation HTML saved: {os.path.join(PLOTS_DIR, 'cross_validation.html')}")
         
         print("Generating feature importance plots...")
         try:
@@ -378,18 +378,11 @@ try:
             feat_imp_by_feature = plot_feature_importance_by_feature_plotly(current_model)
             if feat_imp_by_feature is not None:
                 feat_imp_by_feature.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_feature.png"))
+                feat_imp_by_feature.write_html(os.path.join(PLOTS_DIR, "feature_importance_by_feature.html"))
                 print(f"Feature importance by feature plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.png')}")
+                print(f"Feature importance by feature HTML saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.html')}")
         except Exception as e:
             print(f"Feature importance by feature plot failed: {e}")
-        
-        try:
-            # Feature importance by metric
-            feat_imp_by_metric = plot_feature_importance_by_metric_plotly(current_model)
-            if feat_imp_by_metric is not None:
-                feat_imp_by_metric.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_metric.png"))
-                print(f"Feature importance by metric plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_metric.png')}")
-        except Exception as e:
-            print(f"Feature importance by metric plot failed: {e}")
             
     else:
         print("No model available for cross-validation (may be in initialization phase)")
