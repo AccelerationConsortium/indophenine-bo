@@ -246,7 +246,7 @@ except NameError:
         pass
 
 # %%
-# df_all  # preview disabled to avoid linter warning
+print(df_all)
 
 # %% [markdown]
 # ## 3. Define Search Space
@@ -725,7 +725,7 @@ except Exception:
 #     df_suggestions = pd.DataFrame()  # Empty DataFrame for compatibility
 
 # %%
-# df_suggestions  # display disabled to avoid linter warning
+print(df_suggestions)
 
 # %%
 df_suggestions.to_csv("suggestions_3.csv", index=False)
@@ -1368,4 +1368,4 @@ if len(historical_experiments) > 0:
 #     plt.show()
 
 # %%
-# df_suggestions  # display disabled to avoid linter warning
+print(df_suggestions)
