@@ -31,3 +31,12 @@ All notable changes to this project will be documented in this file.
 - Eliminated in-attach rescaling to avoid double-normalization; now assert exact 5.0 mL at attach time with atol=1e-6.
 - Ensured `df_suggestions` is always defined (fallback to generated batch when GPR scoring is disabled).
 - Aligned time bound visuals to 5.0 h and silenced stray expression displays to satisfy linters.
+
+## [0.1.3] - 2025-08-21
+
+- Restored a robust `process_data` function to standardise CSV columns, fix the legacy "bis:mono concentration" typo, drop unnamed columns, and convert time to hours.
+- Switched the Ax optimisation from post-generation volume filtering to an explicit composition constraint with hidden toluene:
+	- Removed `toluene` from Ax parameters; added `isatin + edot <= 5.0` constraint.
+	- Computed `toluene = 5.0 − (isatin + edot)` for historical data and suggested trials.
+- Updated the notebook markdown note to "Composition Constraint Note" to reflect the new approach.
+- Added `environment.yml` and pinned `ax-platform<1` in pip dependencies for compatibility.
