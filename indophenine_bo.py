@@ -21,6 +21,14 @@ from plotly.subplots import make_subplots
 # Ax platform imports
 from ax.service.ax_client import AxClient
 from ax.service.utils.instantiation import ObjectiveProperties
+from ax.modelbridge.cross_validation import cross_validate
+from ax.plot.diagnostic import interact_cross_validation_plotly
+from ax.plot.feature_importances import (
+    plot_feature_importance_by_feature_plotly,
+    plot_feature_importance_by_metric_plotly,
+)
+from ax.modelbridge.generation_strategy import GenerationStrategy, GenerationStep
+from ax.modelbridge.registry import Models
 
 # Molecular descriptors
 try:
@@ -211,9 +219,20 @@ df_all = pd.concat([df_train, df_retrain], ignore_index=True)
 print(f"Combined dataset shape: {df_all.shape}")
 print(df_all.head())
 
-# Set up Ax client with default configuration
+# Set up Ax client with custom generation strategy to use GP model
 print("Setting up Ax optimisation client...")
-ax_client = AxClient()
+
+# Create a custom generation strategy that forces GP model use
+generation_strategy = GenerationStrategy(
+    steps=[
+        GenerationStep(
+            model=Models.BOTORCH_MODULAR,
+            num_trials=-1,  # Use indefinitely
+        )
+    ]
+)
+
+ax_client = AxClient(generation_strategy=generation_strategy)
 
 # Configure experiment: hide toluene and enforce composition via derived variable
 # Free parameters: h2so4, edot, isatin, time
@@ -333,6 +352,52 @@ for trial_idx, parameters in list(parameterizations.items()):
 df_suggestions = pd.DataFrame(batch_trials)
 print(f"Generated {len(df_suggestions)} new suggestions")
 print(df_suggestions)
+
+# Cross-validation and feature importance analysis
+print("Performing cross-validation analysis...")
+try:
+    # Force model fitting after attaching historical data
+    print("Fitting model for cross-validation...")
+    ax_client.fit_model()
+    
+    # Get the current model from the generation strategy
+    current_model = ax_client.generation_strategy.model
+    if current_model is not None:
+        print("Running cross-validation...")
+        cv_results = cross_validate(current_model)
+        
+        # Create cross-validation plot
+        cv_plot = interact_cross_validation_plotly(cv_results)
+        if cv_plot is not None:
+            cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
+            print(f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}")
+        
+        print("Generating feature importance plots...")
+        try:
+            # Feature importance by feature
+            feat_imp_by_feature = plot_feature_importance_by_feature_plotly(current_model)
+            if feat_imp_by_feature is not None:
+                feat_imp_by_feature.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_feature.png"))
+                print(f"Feature importance by feature plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.png')}")
+        except Exception as e:
+            print(f"Feature importance by feature plot failed: {e}")
+        
+        try:
+            # Feature importance by metric
+            feat_imp_by_metric = plot_feature_importance_by_metric_plotly(current_model)
+            if feat_imp_by_metric is not None:
+                feat_imp_by_metric.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_metric.png"))
+                print(f"Feature importance by metric plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_metric.png')}")
+        except Exception as e:
+            print(f"Feature importance by metric plot failed: {e}")
+            
+    else:
+        print("No model available for cross-validation (may be in initialization phase)")
+        
+except Exception as e:
+    print(f"Cross-validation analysis failed: {e}")
+    import traceback
+    traceback.print_exc()
 
 # Create visualizations
 print("Creating parameter space exploration plot...")
