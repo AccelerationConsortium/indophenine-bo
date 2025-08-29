@@ -17,3 +17,17 @@ All notable changes to this project will be documented in this file.
 
 ### Patch
 - Fixed a misspelt CSV header: `bis:mono cocnentration ` -> `bis:mono concentration` in both CSV files.
+
+## [0.1.3] - 2025-08-26
+
+- Updated `ax_optimisation.ipynb` to enforce a composition constraint (isatin + edot <= 5.0 mL) by removing `toluene` from Ax parameters and computing it as `5.0 - (isatin + edot)` after generation.
+- Switched Ax to a BoTorch-only GenerationStrategy (BOTORCH_MODULAR with no Sobol warmup) and batched `get_next_trials`.
+- Replaced the post-generation volume filtering section with constraint-backed generation and updated the explanatory markdown accordingly.
+
+## [0.1.4] - 2025-08-29
+
+- Moved historical composition rescaling (4.8–5.2 mL -> exactly 5.0 mL) to the data-load phase via `normalize_composition_to_five()` for clarity and separation of concerns.
+- Removed duplicate SMILES block and redundant imports; ensured BoTorch-only GenerationStrategy remains.
+- Eliminated in-attach rescaling to avoid double-normalization; now assert exact 5.0 mL at attach time with atol=1e-6.
+- Ensured `df_suggestions` is always defined (fallback to generated batch when GPR scoring is disabled).
+- Aligned time bound visuals to 5.0 h and silenced stray expression displays to satisfy linters.
