@@ -217,36 +217,27 @@ df_all = pd.concat([df_train, df_retrain], ignore_index=True)
 print(f"Combined dataset shape: {df_all.shape}")
 print(df_all.head())
 
-# Set up Ax client with custom generation strategy to use GP model
+# Set up Ax client with custom generation strategy to use SAASBO via BOTORCH_MODULAR
 print("Setting up Ax optimisation client...")
 
-# Create a custom generation strategy using SAASBO (try simpler approach first)
-try:
-    # Try SAASBO with high-dimensional search
-    generation_strategy = GenerationStrategy(
-        steps=[
-            GenerationStep(
-                model=Models.SOBOL,
-                num_trials=5,  # Initial Sobol trials for exploration
-            ),
-            GenerationStep(
-                model=Models.SAASBO,
-                num_trials=-1,  # Use SAASBO indefinitely after initialization
-            )
-        ]
-    )
-    print("Using SAASBO generation strategy")
-except Exception as e:
-    print(f"SAASBO not available, falling back to BoTorch Modular: {e}")
-    # Fallback to the original configuration
-    generation_strategy = GenerationStrategy(
-        steps=[
-            GenerationStep(
-                model=Models.BOTORCH_MODULAR,
-                num_trials=-1,  # Use indefinitely
-            )
-        ]
-    )
+# Import SAASBO acquisition function for BOTORCH_MODULAR
+from ax.models.torch.botorch_modular.sebo import SEBOAcquisition
+
+# Create generation strategy using SAASBO via BOTORCH_MODULAR
+generation_strategy = GenerationStrategy(
+    steps=[
+        GenerationStep(
+            model=Models.SOBOL,
+            num_trials=5,  # Initial Sobol trials for exploration
+        ),
+        GenerationStep(
+            model=Models.BOTORCH_MODULAR,
+            num_trials=-1,  # Use SAASBO indefinitely after initialization
+            model_kwargs={"botorch_acqf_class": SEBOAcquisition},
+        )
+    ]
+)
+print("Using SAASBO generation strategy via BOTORCH_MODULAR")
 
 ax_client = AxClient(generation_strategy=generation_strategy)
 
