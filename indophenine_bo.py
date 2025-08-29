@@ -16,18 +16,11 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-import shap
+# import shap  # Optional dependency
 
 # Ax platform imports
 from ax.service.ax_client import AxClient
 from ax.service.utils.instantiation import ObjectiveProperties
-
-try:
-    from ax.modelbridge.factory import Models
-    from ax.modelbridge.generation_strategy import GenerationStep, GenerationStrategy
-    AX_MODELS_AVAILABLE = True
-except ImportError:
-    AX_MODELS_AVAILABLE = False
 
 # Molecular descriptors
 try:
@@ -59,13 +52,9 @@ PLOTS_DIR = "plots"
 os.makedirs(PLOTS_DIR, exist_ok=True)
 
 
-def save_plot(filename_prefix, plt_obj=None, timestamp=True):
-    """Save plot with timestamp and ensure it's committed to git."""
-    if timestamp:
-        timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{filename_prefix}_{timestamp_str}.png"
-    else:
-        filename = f"{filename_prefix}.png"
+def save_plot(filename_prefix, plt_obj=None):
+    """Save plot with static filename."""
+    filename = f"{filename_prefix}.png"
     
     filepath = os.path.join(PLOTS_DIR, filename)
     
@@ -222,12 +211,9 @@ df_all = pd.concat([df_train, df_retrain], ignore_index=True)
 print(f"Combined dataset shape: {df_all.shape}")
 print(df_all.head())
 
-# Set up Ax client with proper configuration
+# Set up Ax client with default configuration
 print("Setting up Ax optimisation client...")
-gs = GenerationStrategy(
-    steps=[GenerationStep(model=Models.BOTORCH_MODULAR, num_trials=-1)]
-)
-ax_client = AxClient(generation_strategy=gs)
+ax_client = AxClient()
 
 # Configure experiment: hide toluene and enforce composition via derived variable
 # Free parameters: h2so4, edot, isatin, time
