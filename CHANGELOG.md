@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.5] - 2025-01-12
+
+- Refactored `indophenine_bo.py` from notebook-style to proper Python module structure:
+  - Removed all notebook cell markers (`# %%` and `# %% [markdown]`)
+  - Consolidated all imports at the top of the file
+  - Converted inline code execution to proper function-based structure
+  - Added `main()` function as entry point
+  - Implemented automatic plot saving with timestamps in `plots/` directory
+  - Improved code organisation and readability
+- Enhanced plot functionality:
+  - All plots are now automatically saved to disk with timestamps
+  - Created `save_plot()` utility function for consistent plot saving
+  - Plots are saved with high DPI (300) and proper formatting
+- Improved documentation:
+  - Updated function docstrings to be more descriptive
+  - Removed development comments that belonged in changelog
+  - Added proper module-level documentation
+
 ## [0.1.1] - 2025-08-21
 
 - Renamed Excel files to `training_data_round1.xlsx` and `training_data_round2.xlsx` and updated references in notebooks.
