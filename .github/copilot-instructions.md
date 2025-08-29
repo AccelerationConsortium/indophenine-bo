@@ -38,6 +38,7 @@
 
 ## Coding Agent
 
-Set environment variables `PIP_TIMEOUT=100` and `PIP_RETRIES=2` prior to `conda` or `pip` installs
+- Set environment variables `PIP_TIMEOUT=100` and `PIP_RETRIES=2` prior to `conda` or `pip` installs
+- Include plots directly in your comment reply via ![image name](https://github.com/<user/org>/<repo>/blob/<commit-id>/<filename>?raw=true)
 
 <!--- add as .github/copilot-instructions.md, see https://docs.github.com/en/enterprise-cloud@latest/copilot/using-github-copilot/coding-agent/best-practices-for-using-copilot-to-work-on-tasks for additional context --->
