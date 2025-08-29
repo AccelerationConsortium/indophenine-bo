@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-# import shap  # Optional dependency
+import shap  # SHAP analysis for feature explanations
 
 # Ax platform imports
 from ax.service.ax_client import AxClient
@@ -220,15 +220,33 @@ print(df_all.head())
 # Set up Ax client with custom generation strategy to use GP model
 print("Setting up Ax optimisation client...")
 
-# Create a custom generation strategy that forces GP model use
-generation_strategy = GenerationStrategy(
-    steps=[
-        GenerationStep(
-            model=Models.BOTORCH_MODULAR,
-            num_trials=-1,  # Use indefinitely
-        )
-    ]
-)
+# Create a custom generation strategy using SAASBO (try simpler approach first)
+try:
+    # Try SAASBO with high-dimensional search
+    generation_strategy = GenerationStrategy(
+        steps=[
+            GenerationStep(
+                model=Models.SOBOL,
+                num_trials=5,  # Initial Sobol trials for exploration
+            ),
+            GenerationStep(
+                model=Models.SAASBO,
+                num_trials=-1,  # Use SAASBO indefinitely after initialization
+            )
+        ]
+    )
+    print("Using SAASBO generation strategy")
+except Exception as e:
+    print(f"SAASBO not available, falling back to BoTorch Modular: {e}")
+    # Fallback to the original configuration
+    generation_strategy = GenerationStrategy(
+        steps=[
+            GenerationStep(
+                model=Models.BOTORCH_MODULAR,
+                num_trials=-1,  # Use indefinitely
+            )
+        ]
+    )
 
 ax_client = AxClient(generation_strategy=generation_strategy)
 
@@ -367,6 +385,11 @@ try:
         # Create cross-validation plot
         cv_plot = interact_cross_validation_plotly(cv_results)
         if cv_plot is not None:
+            # Update y-axis label to indicate that higher values are better
+            cv_plot.update_layout(
+                yaxis_title="Predicted bis:mono concentration (higher is better)",
+                xaxis_title="Observed bis:mono concentration (higher is better)"
+            )
             cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
             cv_plot.write_html(os.path.join(PLOTS_DIR, "cross_validation.html"))
             print(f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}")
@@ -383,6 +406,48 @@ try:
                 print(f"Feature importance by feature HTML saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.html')}")
         except Exception as e:
             print(f"Feature importance by feature plot failed: {e}")
+            
+        # SHAP analysis for feature explanations
+        print("Generating SHAP analysis...")
+        try:
+            # Extract training data for SHAP analysis
+            X_train = []
+            y_train = []
+            for exp in historical_experiments:
+                X_train.append([exp["h2so4"], exp["edot"], exp["isatin"], exp["time"]])
+                y_train.append(exp["outcome"])
+            
+            if len(X_train) > 0:
+                X_train = np.array(X_train)
+                y_train = np.array(y_train)
+                
+                # Create a simplified sklearn model for SHAP (since Ax models are complex)
+                from sklearn.ensemble import RandomForestRegressor
+                rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
+                rf_model.fit(X_train, y_train)
+                
+                # SHAP analysis
+                explainer = shap.TreeExplainer(rf_model)
+                shap_values = explainer.shap_values(X_train)
+                
+                # SHAP summary plot
+                plt.figure(figsize=(10, 6))
+                shap.summary_plot(
+                    shap_values, 
+                    X_train, 
+                    feature_names=["h2so4", "edot", "isatin", "time"],
+                    show=False
+                )
+                plt.title("SHAP Feature Importance (higher is better for bis:mono concentration)")
+                save_plot("shap_summary")
+                plt.close()
+                
+                print(f"SHAP summary plot saved: {os.path.join(PLOTS_DIR, 'shap_summary.png')}")
+                
+        except Exception as e:
+            print(f"SHAP analysis failed: {e}")
+            import traceback
+            traceback.print_exc()
             
     else:
         print("No model available for cross-validation (may be in initialization phase)")
