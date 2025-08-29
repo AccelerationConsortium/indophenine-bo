@@ -30,10 +30,14 @@
 - Put documentation content in comment replies, not separate files, unless asked
 - Avoid sycophancy, favor objectiveness
 
-# Change Logging
+## Change Logging
 
 - Each time you generate code, note the changes in CHANGELOG.md
 - Follow semantic versioning guidelines
 - Include date and description of changes
+
+## Coding Agent
+
+Set environment variables `PIP_TIMEOUT=100` and `PIP_RETRIES=2` prior to `conda` or `pip` installs
 
 <!--- add as .github/copilot-instructions.md, see https://docs.github.com/en/enterprise-cloud@latest/copilot/using-github-copilot/coding-agent/best-practices-for-using-copilot-to-work-on-tasks for additional context --->
