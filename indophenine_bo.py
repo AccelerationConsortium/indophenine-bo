@@ -205,136 +205,153 @@ def normalize_composition_to_five(
     return df
 
 
-def setup_ax_client():
-    """Set up the Ax client with proper configuration."""
-    gs = GenerationStrategy(
-        steps=[GenerationStep(model=Models.BOTORCH_MODULAR, num_trials=-1)]
+
+
+
+# Load and preprocess training data from CSV
+print("Loading training data...")
+df_train = process_data(pd.read_csv("training_data_round1.csv"))
+df_retrain = process_data(pd.read_csv("training_data_round2.csv"))
+
+# Normalize compositions early for clarity: rescale totals in [4.8, 5.2] -> 5.0 mL
+df_train = normalize_composition_to_five(df_train)
+df_retrain = normalize_composition_to_five(df_retrain)
+
+# Build combined dataframe for downstream use
+df_all = pd.concat([df_train, df_retrain], ignore_index=True)
+print(f"Combined dataset shape: {df_all.shape}")
+print(df_all.head())
+
+# Set up Ax client with proper configuration
+print("Setting up Ax optimisation client...")
+gs = GenerationStrategy(
+    steps=[GenerationStep(model=Models.BOTORCH_MODULAR, num_trials=-1)]
+)
+ax_client = AxClient(generation_strategy=gs)
+
+# Configure experiment: hide toluene and enforce composition via derived variable
+# Free parameters: h2so4, edot, isatin, time
+# Composition rule: h2so4 + edot + isatin + toluene = 5.0 mL, where toluene = 5.0 - (h2so4 + edot + isatin)
+ax_client.create_experiment(
+    name="chemical_optimisation_comp_constrained_hidden_toluene",
+    parameters=[
+        {
+            "name": "h2so4",
+            "type": "range",
+            "bounds": [0.08, 0.18],
+            "value_type": "float",
+        },
+        {"name": "edot", "type": "range", "bounds": [0.0, 2.5], "value_type": "float"},
+        {
+            "name": "isatin",
+            "type": "range",
+            "bounds": [0.0, 2.5],
+            "value_type": "float",
+        },
+        # toluene is hidden/derived, not included in search space
+        {"name": "time", "type": "range", "bounds": [0.5, 5.0], "value_type": "float"},
+    ],
+    objectives={"bis:mono_concentration": ObjectiveProperties(minimize=False)},
+    # Keep the sum of free params <= 5.0 to ensure non-negative toluene when derived
+    parameter_constraints=["h2so4 + edot + isatin <= 5.0"],
+)
+
+# Attach historical experimental data to Ax client
+print("Attaching historical experimental data...")
+TOL = 1e-6
+historical_experiments = []
+
+for idx, row in df_all.iterrows():
+    # Read raw values (no derivation)
+    h2so4_v = float(row["h2so4"])
+    edot_v = float(row["edot"])
+    isatin_v = float(row["isatin"])
+    toluene_v = float(row["toluene"])
+    time_v = float(row["time"])
+
+    total = h2so4_v + edot_v + isatin_v + toluene_v
+
+    # Enforce exact composition (within tight tolerance)
+    assert np.isclose(
+        total, 5.0, rtol=0.0, atol=TOL
+    ), f"Row {idx}: composition sum {total:.12f} != 5.0 (|diff|={abs(total-5.0):.12e})"
+
+    # Attach only the modeled parameters (toluene is hidden/derived in suggestions)
+    parameterization = {
+        "h2so4": h2so4_v,
+        "edot": edot_v,
+        "isatin": isatin_v,
+        "time": time_v,
+    }
+
+    # Experimental uncertainty if available
+    stderr = (
+        float(row["bis:mono_std"])
+        if "bis:mono_std" in row.index and not pd.isna(row["bis:mono_std"])
+        else None
     )
-    ax_client = AxClient(generation_strategy=gs)
 
-    # Configure experiment: hide toluene and enforce composition via derived variable
-    # Free parameters: h2so4, edot, isatin, time
-    # Composition rule: h2so4 + edot + isatin + toluene = 5.0 mL, where toluene = 5.0 - (h2so4 + edot + isatin)
-    ax_client.create_experiment(
-        name="chemical_optimisation_comp_constrained_hidden_toluene",
-        parameters=[
-            {
-                "name": "h2so4",
-                "type": "range",
-                "bounds": [0.08, 0.18],
-                "value_type": "float",
-            },
-            {"name": "edot", "type": "range", "bounds": [0.0, 2.5], "value_type": "float"},
-            {
-                "name": "isatin",
-                "type": "range",
-                "bounds": [0.0, 2.5],
-                "value_type": "float",
-            },
-            # toluene is hidden/derived, not included in search space
-            {"name": "time", "type": "range", "bounds": [0.5, 5.0], "value_type": "float"},
-        ],
-        objectives={"bis:mono_concentration": ObjectiveProperties(minimize=False)},
-        # Keep the sum of free params <= 5.0 to ensure non-negative toluene when derived
-        parameter_constraints=["h2so4 + edot + isatin <= 5.0"],
+    # Attach and complete trial; let Ax errors bubble naturally
+    _, trial_idx = ax_client.attach_trial(parameterization)
+    ax_client.complete_trial(
+        trial_index=trial_idx,
+        raw_data={
+            "bis:mono_concentration": (float(row["bis:mono_concentration"]), stderr)
+        },
     )
-    
-    return ax_client
 
-
-def attach_historical_data(ax_client, df_all):
-    """Attach historical experimental data to Ax client."""
-    TOL = 1e-6
-    historical_experiments = []
-
-    for idx, row in df_all.iterrows():
-        # Read raw values (no derivation)
-        h2so4_v = float(row["h2so4"])
-        edot_v = float(row["edot"])
-        isatin_v = float(row["isatin"])
-        toluene_v = float(row["toluene"])
-        time_v = float(row["time"])
-
-        total = h2so4_v + edot_v + isatin_v + toluene_v
-
-        # Enforce exact composition (within tight tolerance)
-        assert np.isclose(
-            total, 5.0, rtol=0.0, atol=TOL
-        ), f"Row {idx}: composition sum {total:.12f} != 5.0 (|diff|={abs(total-5.0):.12e})"
-
-        # Attach only the modeled parameters (toluene is hidden/derived in suggestions)
-        parameterization = {
+    historical_experiments.append(
+        {
             "h2so4": h2so4_v,
             "edot": edot_v,
             "isatin": isatin_v,
+            "toluene": toluene_v,  # loaded and possibly rescaled (not derived)
             "time": time_v,
+            "outcome": float(row["bis:mono_concentration"]),
+            "uncertainty": stderr,
+            "volume": total,  # exactly 5.0 after optional rescale
         }
+    )
 
-        # Experimental uncertainty if available
-        stderr = (
-            float(row["bis:mono_std"])
-            if "bis:mono_std" in row.index and not pd.isna(row["bis:mono_std"])
-            else None
-        )
+print(f"Attached {len(historical_experiments)} historical experiments")
 
-        # Attach and complete trial; let Ax errors bubble naturally
-        _, trial_idx = ax_client.attach_trial(parameterization)
-        ax_client.complete_trial(
-            trial_index=trial_idx,
-            raw_data={
-                "bis:mono_concentration": (float(row["bis:mono_concentration"]), stderr)
-            },
-        )
+# Generate new trial suggestions using Ax
+print("Generating new trial suggestions...")
+n_trials = 6
+batch_trials = []
 
-        historical_experiments.append(
-            {
-                "h2so4": h2so4_v,
-                "edot": edot_v,
-                "isatin": isatin_v,
-                "toluene": toluene_v,  # loaded and possibly rescaled (not derived)
-                "time": time_v,
-                "outcome": float(row["bis:mono_concentration"]),
-                "uncertainty": stderr,
-                "volume": total,  # exactly 5.0 after optional rescale
-            }
-        )
-    
-    return historical_experiments
+# Request trials in batches and compute hidden toluene to satisfy exact 5.0 mL total volume
+parameterizations, optimization_complete = ax_client.get_next_trials(n_trials)
+for trial_idx, parameters in list(parameterizations.items()):
+    h2so4 = parameters["h2so4"]
+    edot = parameters["edot"]
+    isatin = parameters["isatin"]
+    # Derive toluene so that h2so4 + edot + isatin + toluene = 5.0
+    toluene = 5.0 - (h2so4 + edot + isatin)
+    # Guard against numerical jitter
+    if toluene < 0:
+        toluene = 0.0
+    batch_trials.append(
+        {
+            "trial_idx": trial_idx,
+            "h2so4": h2so4,
+            "edot": edot,
+            "isatin": isatin,
+            "toluene": toluene,  # hidden/derived
+            "time": parameters["time"],
+            "volume": 5.0,
+            "volume_valid": True,
+        }
+    )
 
+df_suggestions = pd.DataFrame(batch_trials)
+print(f"Generated {len(df_suggestions)} new suggestions")
+print(df_suggestions)
 
-def generate_suggestions(ax_client, n_trials=6):
-    """Generate new trial suggestions using Ax."""
-    batch_trials = []
-
-    # Request trials in batches and compute hidden toluene to satisfy exact 5.0 mL total volume
-    parameterizations, optimization_complete = ax_client.get_next_trials(n_trials)
-    for trial_idx, parameters in list(parameterizations.items()):
-        h2so4 = parameters["h2so4"]
-        edot = parameters["edot"]
-        isatin = parameters["isatin"]
-        # Derive toluene so that h2so4 + edot + isatin + toluene = 5.0
-        toluene = 5.0 - (h2so4 + edot + isatin)
-        # Guard against numerical jitter
-        if toluene < 0:
-            toluene = 0.0
-        batch_trials.append(
-            {
-                "trial_idx": trial_idx,
-                "h2so4": h2so4,
-                "edot": edot,
-                "isatin": isatin,
-                "toluene": toluene,  # hidden/derived
-                "time": parameters["time"],
-                "volume": 5.0,
-                "volume_valid": True,
-            }
-        )
-
-    return pd.DataFrame(batch_trials)
-
-
-def create_simplified_exploration_plot(historical_experiments, df_suggestions):
-    """Create a clean, focused visualisation of parameter space exploration"""
+# Create visualizations
+print("Creating parameter space exploration plot...")
+if len(historical_experiments) > 0:
+    # Create a clean, focused visualisation of parameter space exploration
 
     # Get historical data
     hist_data = []
@@ -445,7 +462,7 @@ def create_simplified_exploration_plot(historical_experiments, df_suggestions):
     ax3 = axes[1, 0]
     param_names = ["H₂SO₄", "EDOT", "Isatin", "Time"]
     param_bounds_list = [[0.08, 0.18], [0.0, 2.5], [0.0, 2.5], [0.5, 5.0]]
-    
+
     historical_coverage = []
     new_coverage = []
 
@@ -522,53 +539,9 @@ def create_simplified_exploration_plot(historical_experiments, df_suggestions):
     ax4.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    
+
     # Save the plot
     save_plot("parameter_space_exploration")
     plt.show()
 
-    return fig
-
-
-def main():
-    """Main execution function for chemical reaction optimisation."""
-    
-    # Load and preprocess training data from CSV
-    print("Loading training data...")
-    df_train = process_data(pd.read_csv("training_data_round1.csv"))
-    df_retrain = process_data(pd.read_csv("training_data_round2.csv"))
-
-    # Normalize compositions early for clarity: rescale totals in [4.8, 5.2] -> 5.0 mL
-    df_train = normalize_composition_to_five(df_train)
-    df_retrain = normalize_composition_to_five(df_retrain)
-
-    # Build combined dataframe for downstream use
-    df_all = pd.concat([df_train, df_retrain], ignore_index=True)
-    print(f"Combined dataset shape: {df_all.shape}")
-    print(df_all.head())
-
-    # Set up Ax client
-    print("Setting up Ax optimisation client...")
-    ax_client = setup_ax_client()
-
-    # Attach historical data
-    print("Attaching historical experimental data...")
-    historical_experiments = attach_historical_data(ax_client, df_all)
-    print(f"Attached {len(historical_experiments)} historical experiments")
-
-    # Generate new suggestions
-    print("Generating new trial suggestions...")
-    df_suggestions = generate_suggestions(ax_client, n_trials=6)
-    print(f"Generated {len(df_suggestions)} new suggestions")
-    print(df_suggestions)
-
-    # Create visualizations
-    print("Creating parameter space exploration plot...")
-    if len(historical_experiments) > 0:
-        create_simplified_exploration_plot(historical_experiments, df_suggestions)
-
-    print("Analysis complete! Check the plots directory for saved visualizations.")
-
-
-if __name__ == "__main__":
-    main()
+print("Analysis complete! Check the plots directory for saved visualizations.")

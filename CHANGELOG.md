@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.6] - 2025-01-12
+
+- **Code structure changes**: Unwrapped all function definitions per reviewer feedback
+- **Removed function-based architecture**: Converted `setup_ax_client()`, `attach_historical_data()`, `generate_suggestions()`, `create_simplified_exploration_plot()`, and `main()` functions back to inline execution
+- **Removed main guard**: Eliminated `if __name__ == "__main__":` construct as requested
+- **Simplified execution flow**: Code now runs directly when imported, following more script-like execution pattern
+- **Maintained functionality**: All Ax client setup, data attachment, suggestions generation, and plotting code preserved but now inline
+- **Line count**: Reduced from 573 to 546 lines while maintaining all features
+- **Plot saving**: Preserved `save_plot()` utility function for automatic plot saving with timestamps
+
 ## [0.1.5] - 2025-01-12
 
 - Refactored `indophenine_bo.py` from notebook-style to proper Python module structure:
