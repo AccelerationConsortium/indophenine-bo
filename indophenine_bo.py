@@ -28,13 +28,7 @@ from ax.plot.feature_importances import (
 from ax.modelbridge.generation_strategy import GenerationStrategy, GenerationStep
 from ax.modelbridge.registry import Models
 
-# Molecular descriptors
-try:
-    from rdkit import Chem
-    from rdkit.Chem import Descriptors, rdMolDescriptors
-    RDKIT_AVAILABLE = True
-except ImportError:
-    RDKIT_AVAILABLE = False
+
 
 # Configuration
 sns.set_theme(style="whitegrid")
@@ -45,13 +39,7 @@ np.random.seed(1)
 CV_METHOD = "LOO"  # Options: 'LOO' (Leave-One-Out) or 'KF' (K-Fold)
 K_FOLDS = 5  # Number of folds for K-Fold CV (only used when CV_METHOD = 'KF')
 
-# SMILES strings for chemical components
-SMILES_DATA = {
-    "isatin": "O=C1C2=CC=CC=C2C(=O)N(CC(C)CCC)1",
-    "edot": "c1cc2OCCOc2s1",
-    "h2so4": "OS(=O)(=O)O",
-    "toluene": "Cc1ccccc1",
-}
+
 
 # Create plots directory if it doesn't exist
 PLOTS_DIR = "plots"
@@ -73,24 +61,7 @@ def save_plot(filename_prefix, plt_obj=None):
     return filepath
 
 
-def calculate_molecular_descriptors(smiles_dict):
-    """Calculate molecular descriptors from SMILES strings"""
-    descriptors = {}
 
-    if not RDKIT_AVAILABLE:
-        return descriptors
-
-    # Only calculate basic descriptors to avoid overfitting with small dataset
-    for name, smiles in smiles_dict.items():
-        try:
-            mol = Chem.MolFromSmiles(smiles)
-            if mol is not None:
-                descriptors[f"{name}_mw"] = Descriptors.MolWt(mol)
-                descriptors[f"{name}_logp"] = Descriptors.MolLogP(mol)
-        except Exception:
-            pass
-
-    return descriptors
 
 
 def process_data(df: pd.DataFrame) -> pd.DataFrame:
@@ -100,9 +71,8 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     - Rename columns to canonical names
     - Convert time to hours (if provided in seconds)
     - Coerce numeric dtypes and compute total_conc
-    - Add molecular descriptors
     Returns a cleaned DataFrame with columns like:
-      ['h2so4','isatin','edot','toluene','time','bis:mono_concentration','bis:mono_std','total_conc']
+      ['h2so4','isatin','edot','toluene','time','bis:mono_concentration','total_conc']
     """
     df = df.copy()
 
@@ -144,7 +114,6 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
         "toluene",
         "time",
         "bis:mono_concentration",
-        "bis:mono_std",
     ]
     for col in numeric_cols:
         if col in df.columns:
@@ -220,10 +189,10 @@ print(df_all.head())
 # Set up Ax client with custom generation strategy to use SAASBO via BOTORCH_MODULAR
 print("Setting up Ax optimisation client...")
 
-# Import SAASBO acquisition function for BOTORCH_MODULAR
+# Import SEBO acquisition function for BOTORCH_MODULAR  
 from ax.models.torch.botorch_modular.sebo import SEBOAcquisition
 
-# Create generation strategy using SAASBO via BOTORCH_MODULAR
+# Create generation strategy using SEBO (Sparse Axis-Aligned Subspace BO) via BOTORCH_MODULAR
 generation_strategy = GenerationStrategy(
     steps=[
         GenerationStep(
@@ -232,12 +201,12 @@ generation_strategy = GenerationStrategy(
         ),
         GenerationStep(
             model=Models.BOTORCH_MODULAR,
-            num_trials=-1,  # Use SAASBO indefinitely after initialization
+            num_trials=-1,  # Use SEBO indefinitely after initialization
             model_kwargs={"botorch_acqf_class": SEBOAcquisition},
         )
     ]
 )
-print("Using SAASBO generation strategy via BOTORCH_MODULAR")
+print("Using SEBO generation strategy via BOTORCH_MODULAR")
 
 ax_client = AxClient(generation_strategy=generation_strategy)
 
@@ -296,19 +265,12 @@ for idx, row in df_all.iterrows():
         "time": time_v,
     }
 
-    # Experimental uncertainty if available
-    stderr = (
-        float(row["bis:mono_std"])
-        if "bis:mono_std" in row.index and not pd.isna(row["bis:mono_std"])
-        else None
-    )
-
-    # Attach and complete trial; let Ax errors bubble naturally
+    # Attach and complete trial; let Ax infer noise from raw data
     _, trial_idx = ax_client.attach_trial(parameterization)
     ax_client.complete_trial(
         trial_index=trial_idx,
         raw_data={
-            "bis:mono_concentration": (float(row["bis:mono_concentration"]), stderr)
+            "bis:mono_concentration": float(row["bis:mono_concentration"])
         },
     )
 
@@ -320,7 +282,6 @@ for idx, row in df_all.iterrows():
             "toluene": toluene_v,  # loaded and possibly rescaled (not derived)
             "time": time_v,
             "outcome": float(row["bis:mono_concentration"]),
-            "uncertainty": stderr,
             "volume": total,  # exactly 5.0 after optional rescale
         }
     )
