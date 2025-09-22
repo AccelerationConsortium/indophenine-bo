@@ -2,41 +2,72 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.1.1] - 2025-08-21
+## [0.1.10] - 2025-09-22
 
-- Renamed Excel files to `training_data_round1.xlsx` and `training_data_round2.xlsx` and updated references in notebooks.
-- Updated `ax_optimisation.ipynb` to use a custom GenerationStrategy that skips Sobol and uses `BOTORCH_MODULAR` directly.
+- Implemented SAASBO (Scalable Acquisition function using Sparse Approximation for Bayesian Optimization) for improved scalability in high-dimensional chemical optimization
+- Replaced BOTORCH_MODULAR with Models.SAASBO in the generation strategy for better performance on the 4D parameter space (h2so4, edot, isatin, time)
+- SAASBO provides more efficient Bayesian optimization for problems with many parameters compared to standard Gaussian processes
 
-## [0.1.2] - 2025-08-21
+## [0.1.9] - 2025-09-22
 
-- Migrated training datasets from Excel to CSV: added `training_data_round1.csv` and `training_data_round2.csv`.
-- Updated `ax_optimisation.ipynb` and `baybe.ipynb` to load data via `pandas.read_csv`.
-- Removed legacy `.xlsx` files from the repository.
-- Created a local Python virtual environment (`.venv`) and installed `pandas`/`openpyxl` to support one-time conversion.
- - Added `environment.yml` for reproducible Conda-based setup (python 3.13, core scientific stack, and pip extras for Ax/BoTorch/BayBE).
+- Moved all imports to the top of the file and removed redundant numpy import
+- Cleaned up code organization by consolidating all import statements at the beginning
 
-### Patch
-- Fixed a misspelt CSV header: `bis:mono cocnentration ` -> `bis:mono concentration` in both CSV files.
+## [0.1.8] - 2025-09-22
 
-## [0.1.3] - 2025-08-26
+- Removed unnecessary train/retrain data splitting and recombination logic
+- Simplified data loading to use `df_all` directly for all historical experiments
+- Eliminated confusing split-and-concatenate pattern that served no purpose
+- Streamlined code for better readability and maintainability
 
-- Updated `ax_optimisation.ipynb` to enforce a composition constraint (isatin + edot <= 5.0 mL) by removing `toluene` from Ax parameters and computing it as `5.0 - (isatin + edot)` after generation.
-- Switched Ax to a BoTorch-only GenerationStrategy (BOTORCH_MODULAR with no Sobol warmup) and batched `get_next_trials`.
-- Replaced the post-generation volume filtering section with constraint-backed generation and updated the explanatory markdown accordingly.
+## [0.1.7] - 2025-09-22
+
+- Cleaned up outdated comments and removed large commented-out code sections that are no longer used
+- Removed unused GPR model implementation, enhanced parameter visualization, and system status summary sections
+- Refactored plotting logic into a separate `plotting.py` module for better modularity and maintainability
+- Extracted `plot_importance_from_history`, `plot_parameter_space_coverage`, and `plot_simplified_exploration` functions
+- Streamlined main script by removing inline matplotlib code and using plotting module functions
+- Fixed syntax errors and ensured script compiles successfully
+
+## [0.1.6] - 2025-09-22
+
+- Added SMOKE_TEST environment variable support for faster script execution during testing
+- When SMOKE_TEST=1, reduces trial count from 6 to 1 and skips computationally expensive SHAP analysis and plotting sections
+- Maintains full functionality when SMOKE_TEST is not set
+
+## [0.1.5] - 2025-01-10
+
+- Simplified dependency handling by removing try-except blocks for optional imports (AX models, RDKit, SHAP)
+- Assumed all dependencies are always available, eliminating conditional availability checks
+- Removed RDKIT_AVAILABLE flag and related checks in calculate_molecular_descriptors function
+- Streamlined code for production use with guaranteed dependency availability
 
 ## [0.1.4] - 2025-08-29
 
-- Moved historical composition rescaling (4.8–5.2 mL -> exactly 5.0 mL) to the data-load phase via `normalize_composition_to_five()` for clarity and separation of concerns.
-- Removed duplicate SMILES block and redundant imports; ensured BoTorch-only GenerationStrategy remains.
-- Eliminated in-attach rescaling to avoid double-normalization; now assert exact 5.0 mL at attach time with atol=1e-6.
-- Ensured `df_suggestions` is always defined (fallback to generated batch when GPR scoring is disabled).
-- Aligned time bound visuals to 5.0 h and silenced stray expression displays to satisfy linters.
+- Moved historical composition rescaling (4.8–5.2 mL -> exactly 5.0 mL) to the data-load phase via `normalize_composition_to_five()` for clarity and separation of concerns
+- Removed duplicate SMILES block and redundant imports; ensured BoTorch-only GenerationStrategy remains
+- Eliminated in-attach rescaling to avoid double-normalization; now assert exact 5.0 mL at attach time with atol=1e-6
+- Ensured `df_suggestions` is always defined (fallback to generated batch when GPR scoring is disabled)
+- Aligned time bound visuals to 5.0 h and silenced stray expression displays to satisfy linters
 
-## [0.1.3] - 2025-08-21
+## [0.1.3] - 2025-08-26
 
-- Restored a robust `process_data` function to standardise CSV columns, fix the legacy "bis:mono concentration" typo, drop unnamed columns, and convert time to hours.
-- Switched the Ax optimisation from post-generation volume filtering to an explicit composition constraint with hidden toluene:
-	- Removed `toluene` from Ax parameters; added `isatin + edot <= 5.0` constraint.
-	- Computed `toluene = 5.0 − (isatin + edot)` for historical data and suggested trials.
-- Updated the notebook markdown note to "Composition Constraint Note" to reflect the new approach.
-- Added `environment.yml` and pinned `ax-platform<1` in pip dependencies for compatibility.
+- Updated `ax_optimisation.ipynb` to enforce a composition constraint (isatin + edot <= 5.0 mL) by removing `toluene` from Ax parameters and computing it as `5.0 - (isatin + edot)` after generation
+- Switched Ax to a BoTorch-only GenerationStrategy (BOTORCH_MODULAR with no Sobol warmup) and batched `get_next_trials`
+- Replaced the post-generation volume filtering section with constraint-backed generation and updated the explanatory markdown accordingly
+
+## [0.1.2] - 2025-08-21
+
+- Migrated training datasets from Excel to CSV: added `training_data_round1.csv` and `training_data_round2.csv`
+- Updated `ax_optimisation.ipynb` and `baybe.ipynb` to load data via `pandas.read_csv`
+- Removed legacy `.xlsx` files from the repository
+- Created a local Python virtual environment (`.venv`) and installed `pandas`/`openpyxl` to support one-time conversion
+- Added `environment.yml` for reproducible Conda-based setup (python 3.13, core scientific stack, and pip extras for Ax/BoTorch/BayBE)
+
+### Patch
+- Fixed a misspelt CSV header: `bis:mono cocnentration ` -> `bis:mono concentration` in both CSV files
+
+## [0.1.1] - 2025-08-21
+
+- Renamed Excel files to `training_data_round1.xlsx` and `training_data_round2.xlsx` and updated references in notebooks
+- Updated `ax_optimisation.ipynb` to use a custom GenerationStrategy that skips Sobol and uses `BOTORCH_MODULAR` directly
