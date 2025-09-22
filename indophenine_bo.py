@@ -189,10 +189,7 @@ print(df_all.head())
 # Set up Ax client with custom generation strategy to use SAASBO via BOTORCH_MODULAR
 print("Setting up Ax optimisation client...")
 
-# Import SEBO acquisition function for BOTORCH_MODULAR  
-from ax.models.torch.botorch_modular.sebo import SEBOAcquisition
-
-# Create generation strategy using SEBO (Sparse Axis-Aligned Subspace BO) via BOTORCH_MODULAR
+# Create generation strategy using SAASBO (Sparse Axis-Aligned Subspace Bayesian Optimization)
 generation_strategy = GenerationStrategy(
     steps=[
         GenerationStep(
@@ -200,13 +197,12 @@ generation_strategy = GenerationStrategy(
             num_trials=5,  # Initial Sobol trials for exploration
         ),
         GenerationStep(
-            model=Models.BOTORCH_MODULAR,
-            num_trials=-1,  # Use SEBO indefinitely after initialization
-            model_kwargs={"botorch_acqf_class": SEBOAcquisition},
+            model=Models.SAASBO,
+            num_trials=-1,  # Use SAASBO indefinitely after initialization
         )
     ]
 )
-print("Using SEBO generation strategy via BOTORCH_MODULAR")
+print("Using SAASBO generation strategy")
 
 ax_client = AxClient(generation_strategy=generation_strategy)
 
@@ -323,187 +319,181 @@ print(df_suggestions)
 
 # Cross-validation and feature importance analysis
 print("Performing cross-validation analysis...")
-try:
-    # Force model fitting after attaching historical data
-    print("Fitting model for cross-validation...")
-    ax_client.fit_model()
+# Force model fitting after attaching historical data
+print("Fitting model for cross-validation...")
+ax_client.fit_model()
+
+# Get the current model from the generation strategy
+current_model = ax_client.generation_strategy.model
+if current_model is not None:
+    print("Running cross-validation...")
+    cv_results = cross_validate(current_model)
     
-    # Get the current model from the generation strategy
-    current_model = ax_client.generation_strategy.model
-    if current_model is not None:
-        print("Running cross-validation...")
-        cv_results = cross_validate(current_model)
+    # Create cross-validation plot
+    cv_plot = interact_cross_validation_plotly(cv_results)
+    if cv_plot is not None:
+        # Update y-axis label to indicate that higher values are better
+        cv_plot.update_layout(
+            yaxis_title="Predicted bis:mono concentration (higher is better)",
+            xaxis_title="Observed bis:mono concentration (higher is better)"
+        )
+        cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
+        cv_plot.write_html(os.path.join(PLOTS_DIR, "cross_validation.html"))
+        print(f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}")
+        print(f"Cross-validation HTML saved: {os.path.join(PLOTS_DIR, 'cross_validation.html')}")
+    
+    print("Generating feature importance plots...")
+    try:
+        # Feature importance by feature
+        feat_imp_by_feature = plot_feature_importance_by_feature_plotly(current_model)
+        if feat_imp_by_feature is not None:
+            feat_imp_by_feature.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_feature.png"))
+            feat_imp_by_feature.write_html(os.path.join(PLOTS_DIR, "feature_importance_by_feature.html"))
+            print(f"Feature importance by feature plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.png')}")
+            print(f"Feature importance by feature HTML saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.html')}")
+    except Exception as e:
+        print(f"Feature importance by feature plot failed: {e}")
         
-        # Create cross-validation plot
-        cv_plot = interact_cross_validation_plotly(cv_results)
-        if cv_plot is not None:
-            # Update y-axis label to indicate that higher values are better
-            cv_plot.update_layout(
-                yaxis_title="Predicted bis:mono concentration (higher is better)",
-                xaxis_title="Observed bis:mono concentration (higher is better)"
+    # Enhanced model behavior analysis
+    print("Analyzing model behavior and performance...")
+    try:
+        # Get model predictions for analysis
+        from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+        
+        # Extract training data for detailed analysis
+        X_train = []
+        y_train = []
+        for exp in historical_experiments:
+            X_train.append([exp["h2so4"], exp["edot"], exp["isatin"], exp["time"]])
+            y_train.append(exp["outcome"])
+            
+        if len(X_train) > 0:
+            X_train = np.array(X_train)
+            y_train = np.array(y_train)
+            
+            # Get model predictions using Ax model
+            predictions = []
+            for i, exp in enumerate(historical_experiments):
+                param_dict = {"h2so4": exp["h2so4"], "edot": exp["edot"], 
+                             "isatin": exp["isatin"], "time": exp["time"]}
+                try:
+                    pred_result = current_model.predict([param_dict])
+                    pred_mean = pred_result[0]["bis:mono_concentration"][0]
+                    predictions.append(pred_mean)
+                except:
+                    # Fallback to simple average if prediction fails
+                    predictions.append(np.mean(y_train))
+            
+            predictions = np.array(predictions)
+            
+            # Calculate performance metrics
+            r2 = r2_score(y_train, predictions)
+            rmse = np.sqrt(mean_squared_error(y_train, predictions))
+            mae = mean_absolute_error(y_train, predictions)
+            
+            print(f"Model Performance Metrics:")
+            print(f"  R² Score: {r2:.4f}")
+            print(f"  RMSE: {rmse:.4f}")
+            print(f"  MAE: {mae:.4f}")
+            
+            # Create residual analysis plot
+            fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+            fig.suptitle("Model Behavior Analysis", fontsize=16, fontweight="bold")
+            
+            # Residuals vs Predicted
+            residuals = y_train - predictions
+            axes[0, 0].scatter(predictions, residuals, alpha=0.7)
+            axes[0, 0].axhline(y=0, color='red', linestyle='--')
+            axes[0, 0].set_xlabel('Predicted bis:mono concentration')
+            axes[0, 0].set_ylabel('Residuals')
+            axes[0, 0].set_title('Residuals vs Predicted')
+            axes[0, 0].grid(True, alpha=0.3)
+            
+            # Predicted vs Actual
+            axes[0, 1].scatter(y_train, predictions, alpha=0.7)
+            min_val = min(min(y_train), min(predictions))
+            max_val = max(max(y_train), max(predictions))
+            axes[0, 1].plot([min_val, max_val], [min_val, max_val], 'r--', alpha=0.8)
+            axes[0, 1].set_xlabel('Actual bis:mono concentration')
+            axes[0, 1].set_ylabel('Predicted bis:mono concentration')
+            axes[0, 1].set_title(f'Predicted vs Actual (R² = {r2:.3f})')
+            axes[0, 1].grid(True, alpha=0.3)
+            
+            # Residual histogram
+            axes[1, 0].hist(residuals, bins=min(8, len(residuals)//2), alpha=0.7, edgecolor='black')
+            axes[1, 0].set_xlabel('Residuals')
+            axes[1, 0].set_ylabel('Frequency')
+            axes[1, 0].set_title('Residual Distribution')
+            axes[1, 0].grid(True, alpha=0.3)
+            
+            # Feature importance from RandomForest for comparison
+            from sklearn.ensemble import RandomForestRegressor
+            rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
+            rf_model.fit(X_train, y_train)
+            feature_names = ["h2so4", "edot", "isatin", "time"]
+            rf_importance = rf_model.feature_importances_
+            
+            axes[1, 1].bar(feature_names, rf_importance, alpha=0.7)
+            axes[1, 1].set_ylabel('Feature Importance')
+            axes[1, 1].set_title('RandomForest Feature Importance')
+            axes[1, 1].tick_params(axis='x', rotation=45)
+            axes[1, 1].grid(True, alpha=0.3)
+            
+            plt.tight_layout()
+            save_plot("model_behavior_analysis")
+            plt.close()
+            
+            print(f"Model behavior analysis plot saved: {os.path.join(PLOTS_DIR, 'model_behavior_analysis.png')}")
+            
+    except Exception as e:
+        print(f"Model behavior analysis failed: {e}")
+        import traceback
+        traceback.print_exc()
+            
+    # SHAP analysis for feature explanations
+    print("Generating SHAP analysis...")
+    try:
+        # Extract training data for SHAP analysis
+        X_train = []
+        y_train = []
+        for exp in historical_experiments:
+            X_train.append([exp["h2so4"], exp["edot"], exp["isatin"], exp["time"]])
+            y_train.append(exp["outcome"])
+        
+        if len(X_train) > 0:
+            X_train = np.array(X_train)
+            y_train = np.array(y_train)
+            
+            # Create a simplified sklearn model for SHAP (since Ax models are complex)
+            from sklearn.ensemble import RandomForestRegressor
+            rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
+            rf_model.fit(X_train, y_train)
+            
+            # SHAP analysis
+            explainer = shap.TreeExplainer(rf_model)
+            shap_values = explainer.shap_values(X_train)
+            
+            # SHAP summary plot
+            plt.figure(figsize=(10, 6))
+            shap.summary_plot(
+                shap_values, 
+                X_train, 
+                feature_names=["h2so4", "edot", "isatin", "time"],
+                show=False
             )
-            cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
-            cv_plot.write_html(os.path.join(PLOTS_DIR, "cross_validation.html"))
-            print(f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}")
-            print(f"Cross-validation HTML saved: {os.path.join(PLOTS_DIR, 'cross_validation.html')}")
+            plt.title("SHAP Feature Importance (higher is better for bis:mono concentration)")
+            save_plot("shap_summary")
+            plt.close()
+            
+            print(f"SHAP summary plot saved: {os.path.join(PLOTS_DIR, 'shap_summary.png')}")
+            
+    except Exception as e:
+        print(f"SHAP analysis failed: {e}")
+        import traceback
+        traceback.print_exc()
         
-        print("Generating feature importance plots...")
-        try:
-            # Feature importance by feature
-            feat_imp_by_feature = plot_feature_importance_by_feature_plotly(current_model)
-            if feat_imp_by_feature is not None:
-                feat_imp_by_feature.write_image(os.path.join(PLOTS_DIR, "feature_importance_by_feature.png"))
-                feat_imp_by_feature.write_html(os.path.join(PLOTS_DIR, "feature_importance_by_feature.html"))
-                print(f"Feature importance by feature plot saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.png')}")
-                print(f"Feature importance by feature HTML saved: {os.path.join(PLOTS_DIR, 'feature_importance_by_feature.html')}")
-        except Exception as e:
-            print(f"Feature importance by feature plot failed: {e}")
-            
-        # Enhanced model behavior analysis
-        print("Analyzing model behavior and performance...")
-        try:
-            # Get model predictions for analysis
-            from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
-            
-            # Extract training data for detailed analysis
-            X_train = []
-            y_train = []
-            for exp in historical_experiments:
-                X_train.append([exp["h2so4"], exp["edot"], exp["isatin"], exp["time"]])
-                y_train.append(exp["outcome"])
-                
-            if len(X_train) > 0:
-                X_train = np.array(X_train)
-                y_train = np.array(y_train)
-                
-                # Get model predictions using Ax model
-                predictions = []
-                for i, exp in enumerate(historical_experiments):
-                    param_dict = {"h2so4": exp["h2so4"], "edot": exp["edot"], 
-                                 "isatin": exp["isatin"], "time": exp["time"]}
-                    try:
-                        pred_result = current_model.predict([param_dict])
-                        pred_mean = pred_result[0]["bis:mono_concentration"][0]
-                        predictions.append(pred_mean)
-                    except:
-                        # Fallback to simple average if prediction fails
-                        predictions.append(np.mean(y_train))
-                
-                predictions = np.array(predictions)
-                
-                # Calculate performance metrics
-                r2 = r2_score(y_train, predictions)
-                rmse = np.sqrt(mean_squared_error(y_train, predictions))
-                mae = mean_absolute_error(y_train, predictions)
-                
-                print(f"Model Performance Metrics:")
-                print(f"  R² Score: {r2:.4f}")
-                print(f"  RMSE: {rmse:.4f}")
-                print(f"  MAE: {mae:.4f}")
-                
-                # Create residual analysis plot
-                fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-                fig.suptitle("Model Behavior Analysis", fontsize=16, fontweight="bold")
-                
-                # Residuals vs Predicted
-                residuals = y_train - predictions
-                axes[0, 0].scatter(predictions, residuals, alpha=0.7)
-                axes[0, 0].axhline(y=0, color='red', linestyle='--')
-                axes[0, 0].set_xlabel('Predicted bis:mono concentration')
-                axes[0, 0].set_ylabel('Residuals')
-                axes[0, 0].set_title('Residuals vs Predicted')
-                axes[0, 0].grid(True, alpha=0.3)
-                
-                # Predicted vs Actual
-                axes[0, 1].scatter(y_train, predictions, alpha=0.7)
-                min_val = min(min(y_train), min(predictions))
-                max_val = max(max(y_train), max(predictions))
-                axes[0, 1].plot([min_val, max_val], [min_val, max_val], 'r--', alpha=0.8)
-                axes[0, 1].set_xlabel('Actual bis:mono concentration')
-                axes[0, 1].set_ylabel('Predicted bis:mono concentration')
-                axes[0, 1].set_title(f'Predicted vs Actual (R² = {r2:.3f})')
-                axes[0, 1].grid(True, alpha=0.3)
-                
-                # Residual histogram
-                axes[1, 0].hist(residuals, bins=min(8, len(residuals)//2), alpha=0.7, edgecolor='black')
-                axes[1, 0].set_xlabel('Residuals')
-                axes[1, 0].set_ylabel('Frequency')
-                axes[1, 0].set_title('Residual Distribution')
-                axes[1, 0].grid(True, alpha=0.3)
-                
-                # Feature importance from RandomForest for comparison
-                from sklearn.ensemble import RandomForestRegressor
-                rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
-                rf_model.fit(X_train, y_train)
-                feature_names = ["h2so4", "edot", "isatin", "time"]
-                rf_importance = rf_model.feature_importances_
-                
-                axes[1, 1].bar(feature_names, rf_importance, alpha=0.7)
-                axes[1, 1].set_ylabel('Feature Importance')
-                axes[1, 1].set_title('RandomForest Feature Importance')
-                axes[1, 1].tick_params(axis='x', rotation=45)
-                axes[1, 1].grid(True, alpha=0.3)
-                
-                plt.tight_layout()
-                save_plot("model_behavior_analysis")
-                plt.close()
-                
-                print(f"Model behavior analysis plot saved: {os.path.join(PLOTS_DIR, 'model_behavior_analysis.png')}")
-                
-        except Exception as e:
-            print(f"Model behavior analysis failed: {e}")
-            import traceback
-            traceback.print_exc()
-            
-        # SHAP analysis for feature explanations
-        print("Generating SHAP analysis...")
-        try:
-            # Extract training data for SHAP analysis
-            X_train = []
-            y_train = []
-            for exp in historical_experiments:
-                X_train.append([exp["h2so4"], exp["edot"], exp["isatin"], exp["time"]])
-                y_train.append(exp["outcome"])
-            
-            if len(X_train) > 0:
-                X_train = np.array(X_train)
-                y_train = np.array(y_train)
-                
-                # Create a simplified sklearn model for SHAP (since Ax models are complex)
-                from sklearn.ensemble import RandomForestRegressor
-                rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
-                rf_model.fit(X_train, y_train)
-                
-                # SHAP analysis
-                explainer = shap.TreeExplainer(rf_model)
-                shap_values = explainer.shap_values(X_train)
-                
-                # SHAP summary plot
-                plt.figure(figsize=(10, 6))
-                shap.summary_plot(
-                    shap_values, 
-                    X_train, 
-                    feature_names=["h2so4", "edot", "isatin", "time"],
-                    show=False
-                )
-                plt.title("SHAP Feature Importance (higher is better for bis:mono concentration)")
-                save_plot("shap_summary")
-                plt.close()
-                
-                print(f"SHAP summary plot saved: {os.path.join(PLOTS_DIR, 'shap_summary.png')}")
-                
-        except Exception as e:
-            print(f"SHAP analysis failed: {e}")
-            import traceback
-            traceback.print_exc()
-            
-    else:
-        print("No model available for cross-validation (may be in initialization phase)")
-        
-except Exception as e:
-    print(f"Cross-validation analysis failed: {e}")
-    import traceback
-    traceback.print_exc()
+else:
+    print("No model available for cross-validation (may be in initialization phase)")
 
 # Create visualizations
 print("Creating parameter space exploration plot...")
