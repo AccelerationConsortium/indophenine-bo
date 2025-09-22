@@ -24,6 +24,8 @@ from ax.service.utils.instantiation import ObjectiveProperties
 try:
     from ax.modelbridge.factory import Models
     from ax.modelbridge.generation_strategy import GenerationStep, GenerationStrategy
+    from ax.models.torch.botorch_modular.surrogate import SurrogateSpec, ModelConfig
+    from botorch.models import SaasFullyBayesianSingleTaskGP
 
     AX_MODELS_AVAILABLE = True
 except ImportError:
@@ -47,6 +49,10 @@ sns.set_palette("husl")
 
 # Set random seed for reproducibility
 np.random.seed(1)
+
+# Environment variables
+import os
+SMOKE_TEST = os.getenv("SMOKE_TEST", "").lower() in ["1", "true", "yes"]
 
 # SMILES strings for chemical components
 SMILES_DATA = {
@@ -254,11 +260,27 @@ print(df_all)
 # Configure parameter ranges and constraints for Ax.
 
 # %%
-# Set up the optimisation experiment with improved configuration
-# Use Models and Generation* imported from ax.modelbridge.factory (above)
+# Set up the optimisation experiment with SAASBO configuration
+# Use Models.BOTORCH_MODULAR with SaasFullyBayesianSingleTaskGP surrogate specification
+
+# Create SAASBO surrogate specification
+surrogate_spec = SurrogateSpec(
+    model_configs=[
+        ModelConfig(
+            botorch_model_class=SaasFullyBayesianSingleTaskGP,
+            mll_options={"num_samples": 256, "warmup_steps": 512, "thinning": 16},
+        )
+    ],
+)
 
 gs = GenerationStrategy(
-    steps=[GenerationStep(model=Models.BOTORCH_MODULAR, num_trials=-1)]
+    steps=[GenerationStep(
+        model=Models.BOTORCH_MODULAR, 
+        num_trials=-1,
+        model_kwargs={
+            "surrogate_spec": surrogate_spec,
+        }
+    )]
 )
 ax_client = AxClient(generation_strategy=gs)
 
@@ -353,7 +375,7 @@ for idx, row in df_all.iterrows():
 # %%
 # Composition-constrained trial generation (batched)
 
-n_trials = 6
+n_trials = 1 if SMOKE_TEST else 6
 batch_trials = []
 
 # Request trials in batches and compute hidden toluene to satisfy exact 5.0 mL total volume

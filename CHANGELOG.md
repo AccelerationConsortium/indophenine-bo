@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.9] - 2025-09-22
+
+### Added
+- **SAASBO Implementation**: Implemented SaasFullyBayesianSingleTaskGP for scalable Bayesian optimization
+- **SurrogateSpec Configuration**: Added surrogate specification with MLL options (num_samples: 256, warmup_steps: 512, thinning: 16)
+- **SMOKE_TEST Environment Variable**: Added support for fast testing with reduced trial count (1 trial vs 6)
+- **Enhanced Generation Strategy**: Updated to use Models.BOTORCH_MODULAR with custom surrogate specification
+
+### Changed  
+- Replaced basic Models.BOTORCH_MODULAR with SAASBO-enhanced generation strategy
+- Updated imports to include SaasFullyBayesianSingleTaskGP, SurrogateSpec, and ModelConfig
+- Modified n_trials to be conditional based on SMOKE_TEST environment variable
+
+### Technical Details
+- Uses `ax-platform==0.5.0` with proper import paths from `ax.models.torch.botorch_modular.surrogate`
+- Successfully generates 6 trial suggestions using SAASBO for scalable optimization
+- Maintains all existing functionality including composition constraints and historical data attachment
+
 ## [0.1.1] - 2025-08-21
 
 - Renamed Excel files to `training_data_round1.xlsx` and `training_data_round2.xlsx` and updated references in notebooks.
