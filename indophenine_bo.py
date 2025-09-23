@@ -2,14 +2,17 @@
 import numpy as np
 import pandas as pd
 
-from ax.service.ax_client import AxClient
-from ax.modelbridge.generation_strategy import GenerationStrategy, GenerationStep
-from ax.modelbridge.registry import Models
-from ax.service.utils.instantiation import ObjectiveProperties
+from ax.api.client import Client
+from ax.api.configs import RangeParameterConfig
+from ax.adapter.registry import Generators
+from ax.generation_strategy.generation_node import GenerationNode
+from ax.generation_strategy.generation_strategy import GenerationStrategy
+from ax.generation_strategy.generator_spec import GeneratorSpec
 
 # SAASBO fully Bayesian imports
+from ax.generators.torch.botorch_modular.surrogate import SurrogateSpec
+from ax.generators.torch.botorch_modular.utils import ModelConfig
 from botorch.models.fully_bayesian import SaasFullyBayesianSingleTaskGP
-from ax.generators.torch.botorch_modular.surrogate import SurrogateSpec, ModelConfig
 
 from plotting import (
     plot_importance_from_history,
@@ -54,8 +57,6 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
         "time": "time",
         "bis:mono concentration": "bis:mono_concentration",
         "bis:mono cocnentration": "bis:mono_concentration",  # legacy misspelling
-        "STDEV": "bis:mono_std",
-        "stdev": "bis:mono_std",
     }
     df = df.rename(columns=rename_map)
 
@@ -75,7 +76,6 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
         "toluene",
         "time",
         "bis:mono_concentration",
-        "bis:mono_std",
     ]
     for col in numeric_cols:
         if col in df.columns:
@@ -138,32 +138,61 @@ df_all = process_data(pd.read_csv(url))
 # Normalize compositions early for clarity: rescale totals in [4.8, 5.2] -> 5.0 mL
 df_all = normalize_composition_to_five(df_all)
 
-gs = GenerationStrategy(steps=[GenerationStep(model=Models.SAASBO, num_trials=-1)])
-ax_client = AxClient(generation_strategy=gs)
-
-ax_client.create_experiment(
-    name="chemical_optimisation_comp_constrained_hidden_toluene",
-    parameters=[
-        {
-            "name": "h2so4",
-            "type": "range",
-            "bounds": [0.08, 0.18],
-            "value_type": "float",
-        },
-        {"name": "edot", "type": "range", "bounds": [0.0, 2.5], "value_type": "float"},
-        {
-            "name": "isatin",
-            "type": "range",
-            "bounds": [0.0, 2.5],
-            "value_type": "float",
-        },
-        # toluene is hidden/derived, not included in search space
-        {"name": "time", "type": "range", "bounds": [0.5, 5.0], "value_type": "float"},
-    ],
-    objectives={"bis:mono_concentration": ObjectiveProperties(minimize=False)},
-    # Keep the sum of free params <= 5.0 to ensure non-negative toluene when derived
-    parameter_constraints=["h2so4 + edot + isatin <= 5.0"],
+surrogate_spec = SurrogateSpec(
+    model_configs=[
+        ModelConfig(
+            botorch_model_class=SaasFullyBayesianSingleTaskGP,
+            mll_options={"num_samples": 256, "warmup_steps": 512, "thinning": 16},
+        )
+    ]
 )
+
+gs = GenerationStrategy(
+    name="SAASBO-only",
+    nodes=[
+        GenerationNode(
+            node_name="SAASBO",
+            generator_specs=[
+                GeneratorSpec(
+                    generator_enum=Generators.BOTORCH_MODULAR,
+                    model_kwargs={"surrogate_spec": surrogate_spec},
+                )
+            ],
+        )
+    ],
+)
+client = Client()
+
+client.configure_experiment(
+    parameters=[
+        RangeParameterConfig(
+            name="h2so4",
+            bounds=(0.08, 0.18),
+            parameter_type="float",
+        ),
+        RangeParameterConfig(
+            name="edot",
+            bounds=(0.5, 2.5),
+            parameter_type="float",
+        ),
+        RangeParameterConfig(
+            name="isatin",
+            bounds=(0.5, 2.5),
+            parameter_type="float",
+        ),
+        # toluene is hidden/derived, not included in search space
+        RangeParameterConfig(
+            name="time",
+            bounds=(0.5, 5.0),
+            parameter_type="float",
+        ),
+    ],
+    parameter_constraints=["h2so4 + edot + isatin <= 5.0"],
+    name="chemical_optimisation_comp_constrained_hidden_toluene",
+)
+
+client.configure_optimization(objective="bis:mono_concentration")
+client.set_generation_strategy(generation_strategy=gs)
 
 # Collect and attach historical data using toluene from CSV (no derivation).
 # If prior runs summed to within [4.8, 5.2] mL, rescale the four constituents to exactly 5.0 mL.
@@ -195,19 +224,15 @@ for idx, row in df_all.iterrows():
         "time": time_v,
     }
 
-    # Experimental uncertainty if available
-    stderr = (
-        float(row["bis:mono_std"])
-        if "bis:mono_std" in row.index and not pd.isna(row["bis:mono_std"])
-        else None
-    )
-
     # Attach and complete trial; let Ax errors bubble naturally
-    _, trial_idx = ax_client.attach_trial(parameterization)
-    ax_client.complete_trial(
+    trial_idx = client.attach_trial(parameters=parameterization)
+    client.complete_trial(
         trial_index=trial_idx,
         raw_data={
-            "bis:mono_concentration": (float(row["bis:mono_concentration"]), stderr)
+            "bis:mono_concentration": (
+                float(row["bis:mono_concentration"]),
+                0.0,
+            )
         },
     )
 
@@ -219,7 +244,6 @@ for idx, row in df_all.iterrows():
             "toluene": toluene_v,  # loaded and possibly rescaled (not derived)
             "time": time_v,
             "outcome": float(row["bis:mono_concentration"]),
-            "uncertainty": stderr,
             "volume": total,  # exactly 5.0 after optional rescale
         }
     )
@@ -229,16 +253,24 @@ batch_trials = []
 
 # Request trials in batches and compute hidden toluene to satisfy exact 5.0 mL total volume
 request_size = n_trials
-parameterizations, optimization_complete = ax_client.get_next_trials(request_size)
-for trial_idx, parameters in list(parameterizations.items()):
-    h2so4 = parameters["h2so4"]
-    edot = parameters["edot"]
-    isatin = parameters["isatin"]
+parameterizations = client.get_next_trials(max_trials=request_size)
+for trial_idx, parameters in parameterizations.items():
+    h2so4 = float(parameters["h2so4"])
+    edot = float(parameters["edot"])
+    isatin = float(parameters["isatin"])
+    time = float(parameters["time"])
+
     # Derive toluene so that h2so4 + edot + isatin + toluene = 5.0
     toluene = 5.0 - (h2so4 + edot + isatin)
-    # Guard against numerical jitter
-    if toluene < 0:
-        toluene = 0.0
+    if toluene < -1e-6:
+        raise ValueError(
+            "Suggested combination exceeds total volume of 5.0 mL:"
+            f" h2so4={h2so4:.6f}, edot={edot:.6f}, isatin={isatin:.6f}"
+        )
+    toluene = float(max(toluene, 0.0))
+    volume = h2so4 + edot + isatin + toluene
+    volume_valid = bool(np.isclose(volume, 5.0, atol=1e-6))
+
     batch_trials.append(
         {
             "trial_idx": trial_idx,
@@ -246,14 +278,32 @@ for trial_idx, parameters in list(parameterizations.items()):
             "edot": edot,
             "isatin": isatin,
             "toluene": toluene,  # hidden/derived
-            "time": parameters["time"],
-            "volume": 5.0,
-            "volume_valid": True,
+            "time": time,
+            "volume": volume,
+            "volume_valid": volume_valid,
         }
     )
 
-
 df_batch = pd.DataFrame(batch_trials)
+
+points_for_prediction = [
+    {
+        "h2so4": row["h2so4"],
+        "edot": row["edot"],
+        "isatin": row["isatin"],
+        "time": row["time"],
+    }
+    for _, row in df_batch.iterrows()
+]
+
+predictions = client.predict(points_for_prediction)
+means = [pred["bis:mono_concentration"][0] for pred in predictions]
+standard_errors = [pred["bis:mono_concentration"][1] for pred in predictions]
+
+df_batch = df_batch.assign(
+    predicted_bis_mono_concentration=means,
+    predicted_bis_mono_sem=np.array(standard_errors, dtype=float),
+)
 
 print(df_batch)
 

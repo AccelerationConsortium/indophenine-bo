@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.11] - 2025-09-23
+
+- Migrated `indophenine_bo.py` to the Ax 1.x `Client` API, including SAAS-only `GenerationStrategy` wiring via `get_next_trials(max_trials=...)`
+- Updated historical trial ingestion to use explicit `(mean, sem)` tuples and the new `attach_trial(parameters=...)` signature
+- Adjusted suggestion prediction handling to consume `Client.predict` outputs directly (mean plus SEM) and emit derived toluene volumes with tolerance checks
+- Verified the upgraded workflow with `SMOKE_TEST=1 python indophenine_bo.py`
+
 ## [0.1.10] - 2025-09-22
 
 - Implemented SAASBO (Scalable Acquisition function using Sparse Approximation for Bayesian Optimization) for improved scalability in high-dimensional chemical optimization
