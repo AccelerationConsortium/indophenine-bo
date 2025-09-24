@@ -12,6 +12,7 @@ dependencies:
   - shap
   - pip
   - pip:
-      - ax-platform
+      - ax-platform=1
       - botorch
       - gpytorch
+      - kaleido

@@ -20,8 +20,24 @@ from plotting import (
     plot_simplified_exploration,
 )
 
+# Set seeds for reproducibility
+import random
+import torch
+import webbrowser
+
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed(SEED)
+    torch.cuda.manual_seed_all(SEED)
+
 # Smoke-test mode: minimal trials and skip heavy/plotting work
 SMOKE_TEST = os.getenv("SMOKE_TEST", "").lower() in ("1", "true", "yes", "y")
+
+# Create plots directory for all visualizations
+os.makedirs("plots", exist_ok=True)
 
 
 def process_data(df: pd.DataFrame) -> pd.DataFrame:
@@ -142,7 +158,7 @@ surrogate_spec = SurrogateSpec(
     model_configs=[
         ModelConfig(
             botorch_model_class=SaasFullyBayesianSingleTaskGP,
-            mll_options={"num_samples": 256, "warmup_steps": 512, "thinning": 16},
+            mll_options={"num_samples": 256, "warmup_steps": 512},
         )
     ]
 )
@@ -307,6 +323,27 @@ df_batch = df_batch.assign(
 
 print(df_batch)
 
+# Best-so-far trace
+import matplotlib.pyplot as plt
+
+objectives = ["bis:mono_concentration"]
+df = client.get_trials_data_frame()
+
+fig, ax = plt.subplots(figsize=(6, 4), dpi=150)
+ax.scatter(df.index, df[objectives], ec="k", fc="none", label="Observed")
+ax.plot(
+    df.index,
+    np.minimum.accumulate(df[objectives]),
+    color="#0033FF",
+    lw=2,
+    label="Best to Trial",
+)
+ax.set_xlabel("Trial Number")
+ax.set_ylabel(objectives[0])
+ax.legend()
+plt.savefig("plots/best_so_far_trace.png")
+plt.close()
+
 # Ensure suggestions dataframe exists even if GPR scoring is disabled
 df_suggestions = df_batch.copy()
 
@@ -323,10 +360,46 @@ if not SMOKE_TEST:
     plot_parameter_space_coverage(historical_experiments, df_suggestions)
 
 # %% [markdown]
-# ## 5. Simplified Exploration Visualisation
+# ## 6. Simplified Exploration Visualisation
 #
 if len(historical_experiments) > 0 and not SMOKE_TEST:
     plot_simplified_exploration(historical_experiments, df_suggestions)
+
+# %% [markdown]
+# ## 7. Ax Built-in Analyses and Visualizations
+#
+if not SMOKE_TEST:
+    # Compute and display Ax analyses
+    try:
+        cards = client.compute_analyses(display=False)
+        print("Ax analyses computed successfully")
+        print(f"Generated {len(cards)} analysis cards")
+
+        # Save Plotly cards to PNG and HTML files, and open HTMLs in browser
+        for i, card in enumerate(cards):
+            try:
+                # Flatten the card hierarchy to get individual cards
+                flat_cards = card.flatten()
+                for j, flat_card in enumerate(flat_cards):
+                    if hasattr(flat_card, "get_figure"):  # PlotlyAnalysisCard
+                        fig = flat_card.get_figure()
+                        png_filename = os.path.join(
+                            "plots", f"ax_analysis_{i}_{j}_{flat_card.name}.png"
+                        )
+                        html_filename = os.path.join(
+                            "plots", f"ax_analysis_{i}_{j}_{flat_card.name}.html"
+                        )
+                        fig.write_image(png_filename)
+                        fig.write_html(html_filename)
+                        print(
+                            f"Saved Plotly card to {png_filename} and {html_filename}"
+                        )
+                        # Open HTML in browser
+                        webbrowser.open(html_filename)
+            except Exception as e:
+                print(f"Could not save card {i}: {e}")
+    except Exception as e:
+        print(f"Could not compute Ax analyses: {e}")
 
 # %%
 print(df_suggestions)

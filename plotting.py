@@ -133,7 +133,8 @@ def plot_importance_from_history(
         pass
 
     plt.tight_layout()
-    plt.show()
+    plt.savefig("plots/importance_analysis.png")
+    plt.close()
 
 
 def plot_parameter_space_coverage(
@@ -289,7 +290,8 @@ def plot_parameter_space_coverage(
     ax4.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.show()
+    plt.savefig("plots/parameter_coverage.png")
+    plt.close()
 
 
 def plot_simplified_exploration(
@@ -493,4 +495,5 @@ def plot_simplified_exploration(
         ax4.set_title("Fixed Volume (5.0 mL)", fontweight="bold")
 
     plt.tight_layout()
-    plt.show()
+    plt.savefig("plots/exploration_visualization.png")
+    plt.close()

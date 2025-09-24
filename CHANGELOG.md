@@ -1,6 +1,18 @@
-# Changelog
+## [0.1.14] - 2025-09-23
 
-All notable changes to this project will be documented in this file.
+- Added best-so-far trace plot showing cumulative minimum objective value over trials, saved as plots/best_so_far_trace.png
+- Modified Ax analysis export to save Plotly cards as both PNG and HTML files under plots/ subdirectory, and open HTML files in browser sequentially for interactive viewing
+- Updated all plotting functions to save visualizations to plots/ subdirectory for organized output
+- Added webbrowser import to enable automatic opening of Plotly HTML plots in default browser
+
+## [0.1.13] - 2025-09-23
+
+- Added Ax built-in analyses using `client.compute_analyses(display=True)` for comprehensive analysis cards
+- Simplified implementation to use Ax's built-in analysis computation instead of manual individual function calls
+
+- Added comprehensive seed setting for reproducibility using random.seed, np.random.seed, torch.manual_seed, and torch.cuda seeds with SEED=42
+- Added seed to SAASBO model mll_options for reproducible MCMC sampling
+- Modified plotting functions in plotting.py to save visualizations to PNG files (importance_analysis.png, parameter_coverage.png, exploration_visualization.png) instead of displaying interactively, enabling script execution without GUI
 
 ## [0.1.11] - 2025-09-23
 
