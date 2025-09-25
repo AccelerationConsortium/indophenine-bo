@@ -4,6 +4,7 @@
 - Modified Ax analysis export to save Plotly cards as both PNG and HTML files under plots/ subdirectory, and open HTML files in browser sequentially for interactive viewing
 - Updated all plotting functions to save visualizations to plots/ subdirectory for organized output
 - Added webbrowser import to enable automatic opening of Plotly HTML plots in default browser
+- Added CSV export of optimization suggestions (df_batch) to suggestions.csv for easy data access and analysis
 
 ## [0.1.13] - 2025-09-23
 

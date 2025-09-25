@@ -323,6 +323,10 @@ df_batch = df_batch.assign(
 
 print(df_batch)
 
+# Save suggestions to CSV
+df_batch.to_csv("suggestions.csv", index=False)
+print("Saved suggestions to suggestions.csv")
+
 # Best-so-far trace
 import matplotlib.pyplot as plt
 
