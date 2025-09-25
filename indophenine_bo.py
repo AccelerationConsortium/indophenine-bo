@@ -327,7 +327,20 @@ print(df_batch)
 import matplotlib.pyplot as plt
 
 objectives = ["bis:mono_concentration"]
-df = client.get_trials_data_frame()
+# Get trials data from the experiment
+trials_data = []
+for trial_index, trial in client._experiment.trials.items():
+    if trial.status.name == "COMPLETED":
+        # Get the objective value from the trial data
+        data = trial.fetch_data()
+        if data and "bis:mono_concentration" in data.df.columns:
+            obj_value = data.df["bis:mono_concentration"].iloc[0]
+            trials_data.append((trial_index, obj_value))
+
+# Sort by trial index and create DataFrame
+trials_data.sort(key=lambda x: x[0])
+df = pd.DataFrame(trials_data, columns=["trial_index", "bis:mono_concentration"])
+df = df.set_index("trial_index")
 
 fig, ax = plt.subplots(figsize=(6, 4), dpi=150)
 ax.scatter(df.index, df[objectives], ec="k", fc="none", label="Observed")
