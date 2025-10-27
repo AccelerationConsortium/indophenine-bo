@@ -157,6 +157,34 @@ else:
 
 print(f"Ax feature importance: {ax_importance}")
 
+# Run cross-validation to get parity plot data
+print("Running cross-validation for parity plot...")
+cv_observed = []
+cv_predicted = []
+if current_model is not None:
+    try:
+        cv_results = cross_validate(current_model)
+        print(f"Cross-validation completed with {len(cv_results)} observations")
+        
+        # Use the plotly figure to extract data
+        from ax.plot.diagnostic import interact_cross_validation_plotly
+        cv_plot = interact_cross_validation_plotly(cv_results)
+        
+        if cv_plot is not None and len(cv_plot.data) > 0:
+            # Extract from the plotly traces
+            for trace in cv_plot.data:
+                if hasattr(trace, 'x') and hasattr(trace, 'y'):
+                    # x is observed, y is predicted
+                    cv_observed.extend(list(trace.x))
+                    cv_predicted.extend(list(trace.y))
+            print(f"Extracted {len(cv_observed)} CV predictions from plotly figure")
+        else:
+            print("CV plot is None or empty")
+    except Exception as e:
+        print(f"Cross-validation failed: {e}")
+        import traceback
+        traceback.print_exc()
+
 # Prepare data for visualization
 X = df_all[["h2so4", "edot", "isatin", "time"]].values
 y = df_all["bis:mono_concentration"].values
@@ -167,8 +195,8 @@ feature_names_lower = ["h2so4", "edot", "isatin", "time"]
 ax_importance_values = [ax_importance.get(fname, 0.25) for fname in feature_names_lower]
 
 # Create comprehensive figure
-fig = plt.figure(figsize=(16, 10))
-gs = GridSpec(3, 3, figure=fig, hspace=0.35, wspace=0.35)
+fig = plt.figure(figsize=(16, 13))
+gs = GridSpec(4, 3, figure=fig, hspace=0.35, wspace=0.35)
 
 # Title
 fig.suptitle('Parameter Influence Analysis: Chemical Reaction Optimization (Ax-Based)', 
@@ -183,7 +211,7 @@ ax1 = fig.add_subplot(gs[0, :])
 colors = sns.color_palette("husl", len(feature_names))
 bars = ax1.barh(feature_names, ax_importance_values, color=colors, alpha=0.8)
 ax1.set_xlabel('Feature Importance (from Ax)', fontweight='bold', fontsize=12)
-ax1.set_title('Feature Importance from Ax Platform\n(Based on SAASBO Model with Cross-Validation)', 
+ax1.set_title('Feature Importance from Ax Platform\n(Based on GP Model with Cross-Validation)', 
              fontweight='bold', fontsize=13)
 ax1.grid(axis='x', alpha=0.3)
 for i, bar in enumerate(bars):
@@ -192,32 +220,49 @@ for i, bar in enumerate(bars):
              f'{width:.4f}', ha='left', va='center', fontsize=10, fontweight='bold')
 
 # ============================================
-# Row 2: Parameter Space Exploration
+# Row 2: CV Parity Plot and Parameter Space
 # ============================================
 
-# Plot 2: H2SO4 vs EDOT (colored by outcome)
+# Plot 2: CV Parity Plot
 ax2 = fig.add_subplot(gs[1, 0])
-scatter = ax2.scatter(df_all["h2so4"], df_all["edot"], 
+if len(cv_observed) > 0 and len(cv_predicted) > 0:
+    cv_observed_arr = np.array(cv_observed)
+    cv_predicted_arr = np.array(cv_predicted)
+    
+    # Plot parity line
+    min_val = min(cv_observed_arr.min(), cv_predicted_arr.min())
+    max_val = max(cv_observed_arr.max(), cv_predicted_arr.max())
+    ax2.plot([min_val, max_val], [min_val, max_val], 'r--', linewidth=2, alpha=0.8, label='Perfect prediction')
+    
+    # Plot CV results
+    ax2.scatter(cv_observed_arr, cv_predicted_arr, s=120, alpha=0.7, 
+               edgecolors='black', linewidth=1, c='steelblue')
+    
+    # Calculate R²
+    from sklearn.metrics import r2_score
+    r2 = r2_score(cv_observed_arr, cv_predicted_arr)
+    
+    ax2.set_xlabel('Observed bis:mono concentration\n(higher is better)', fontweight='bold')
+    ax2.set_ylabel('Predicted bis:mono concentration\n(from CV)', fontweight='bold')
+    ax2.set_title(f'Cross-Validation Parity Plot\n(R² = {r2:.3f})', fontweight='bold', fontsize=11)
+    ax2.grid(True, alpha=0.3)
+    ax2.legend(loc='upper left', fontsize=9)
+else:
+    ax2.text(0.5, 0.5, 'CV parity plot\nnot available', 
+            ha='center', va='center', fontsize=12, transform=ax2.transAxes)
+    ax2.set_title('Cross-Validation Parity Plot', fontweight='bold', fontsize=11)
+
+# Plot 3: H2SO4 vs EDOT (colored by outcome)
+ax3 = fig.add_subplot(gs[1, 1])
+scatter = ax3.scatter(df_all["h2so4"], df_all["edot"], 
                      c=df_all["bis:mono_concentration"], 
                      cmap='viridis', s=120, alpha=0.7, edgecolors='black', linewidth=1)
-ax2.set_xlabel('H₂SO₄ (mL)', fontweight='bold')
-ax2.set_ylabel('EDOT (mL)', fontweight='bold')
-ax2.set_title('H₂SO₄ vs EDOT\n(colored by bis:mono ratio)', fontweight='bold', fontsize=11)
-ax2.grid(True, alpha=0.3)
-cbar = plt.colorbar(scatter, ax=ax2)
-cbar.set_label('bis:mono\nconcentration', fontweight='bold', fontsize=9)
-
-# Plot 3: Time vs Outcome
-ax3 = fig.add_subplot(gs[1, 1])
-scatter = ax3.scatter(df_all["time"], df_all["bis:mono_concentration"],
-                     c=df_all["h2so4"], cmap='plasma', s=120, alpha=0.7, 
-                     edgecolors='black', linewidth=1)
-ax3.set_xlabel('Time (hours)', fontweight='bold')
-ax3.set_ylabel('bis:mono concentration', fontweight='bold')
-ax3.set_title('Time vs Performance\n(colored by H₂SO₄)', fontweight='bold', fontsize=11)
+ax3.set_xlabel('H₂SO₄ (mL)', fontweight='bold')
+ax3.set_ylabel('EDOT (mL)', fontweight='bold')
+ax3.set_title('H₂SO₄ vs EDOT\n(colored by bis:mono ratio)', fontweight='bold', fontsize=11)
 ax3.grid(True, alpha=0.3)
 cbar = plt.colorbar(scatter, ax=ax3)
-cbar.set_label('H₂SO₄\n(mL)', fontweight='bold', fontsize=9)
+cbar.set_label('bis:mono\nconcentration', fontweight='bold', fontsize=9)
 
 # Plot 4: Isatin vs EDOT
 ax4 = fig.add_subplot(gs[1, 2])
@@ -232,42 +277,60 @@ cbar = plt.colorbar(scatter, ax=ax4)
 cbar.set_label('bis:mono\nconcentration', fontweight='bold', fontsize=9)
 
 # ============================================
-# Row 3: Summary Statistics
+# Row 3: More Parameter Space Exploration
 # ============================================
 
-# Plot 5: Parameter Ranges
+# Plot 5: Time vs Outcome
 ax5 = fig.add_subplot(gs[2, 0])
+scatter = ax5.scatter(df_all["time"], df_all["bis:mono_concentration"],
+                     c=df_all["h2so4"], cmap='plasma', s=120, alpha=0.7, 
+                     edgecolors='black', linewidth=1)
+ax5.set_xlabel('Time (hours)', fontweight='bold')
+ax5.set_ylabel('bis:mono concentration', fontweight='bold')
+ax5.set_title('Time vs Performance\n(colored by H₂SO₄)', fontweight='bold', fontsize=11)
+ax5.grid(True, alpha=0.3)
+cbar = plt.colorbar(scatter, ax=ax5)
+cbar.set_label('H₂SO₄\n(mL)', fontweight='bold', fontsize=9)
+
+# Plot 6: Parameter Ranges
+ax6 = fig.add_subplot(gs[2, 1])
 param_data = [
     df_all["h2so4"].values,
     df_all["edot"].values,
     df_all["isatin"].values,
     df_all["time"].values
 ]
-bp = ax5.boxplot(param_data, tick_labels=feature_names, patch_artist=True)
+bp = ax6.boxplot(param_data, tick_labels=feature_names, patch_artist=True)
 for patch, color in zip(bp['boxes'], colors):
     patch.set_facecolor(color)
     patch.set_alpha(0.7)
-ax5.set_ylabel('Value', fontweight='bold')
-ax5.set_title('Parameter Value Distributions', fontweight='bold', fontsize=11)
-ax5.grid(axis='y', alpha=0.3)
-ax5.tick_params(axis='x', rotation=45)
-
-# Plot 6: Outcome Distribution
-ax6 = fig.add_subplot(gs[2, 1])
-n, bins, patches = ax6.hist(df_all["bis:mono_concentration"], bins=10, 
-                            color='steelblue', alpha=0.7, edgecolor='black')
-ax6.set_xlabel('bis:mono concentration', fontweight='bold')
-ax6.set_ylabel('Frequency', fontweight='bold')
-ax6.set_title('Target Variable Distribution\n(higher is better)', fontweight='bold', fontsize=11)
+ax6.set_ylabel('Value', fontweight='bold')
+ax6.set_title('Parameter Value Distributions', fontweight='bold', fontsize=11)
 ax6.grid(axis='y', alpha=0.3)
-mean_val = df_all["bis:mono_concentration"].mean()
-ax6.axvline(mean_val, color='red', 
-           linestyle='--', linewidth=2, label=f'Mean: {mean_val:.3f}')
-ax6.legend()
+ax6.tick_params(axis='x', rotation=45)
 
-# Plot 7: Summary Table with Ax Importance
+# Plot 7: Outcome Distribution
 ax7 = fig.add_subplot(gs[2, 2])
-ax7.axis('off')
+n, bins, patches = ax7.hist(df_all["bis:mono_concentration"], bins=10, 
+                            color='steelblue', alpha=0.7, edgecolor='black')
+ax7.set_xlabel('bis:mono concentration', fontweight='bold')
+ax7.set_ylabel('Frequency', fontweight='bold')
+ax7.set_title('Target Variable Distribution\n(higher is better)', fontweight='bold', fontsize=11)
+ax7.grid(axis='y', alpha=0.3)
+mean_val = df_all["bis:mono_concentration"].mean()
+ax7.axvline(mean_val, color='red', 
+           linestyle='--', linewidth=2, label=f'Mean: {mean_val:.3f}')
+ax7.legend()
+
+# ============================================
+# Row 4: Summary Table
+# ============================================
+
+# Plot 8: Summary Table with Ax Importance
+ax8 = fig.add_subplot(gs[3, :])
+# Plot 8: Summary Table with Ax Importance
+ax8 = fig.add_subplot(gs[3, :])
+ax8.axis('off')
 
 # Create summary with Ax importance
 summary_data = []
@@ -280,13 +343,13 @@ for feat, name, imp_val in zip([df_all["h2so4"], df_all["edot"], df_all["isatin"
         f'{feat.max():.3f}',
     ])
 
-table = ax7.table(cellText=summary_data,
+table = ax8.table(cellText=summary_data,
                  colLabels=['Parameter', 'Ax Importance', 'Min', 'Max'],
                  cellLoc='center',
                  loc='center',
-                 bbox=[0, 0.2, 1, 0.7])
+                 bbox=[0.1, 0.2, 0.8, 0.7])
 table.auto_set_font_size(False)
-table.set_fontsize(9)
+table.set_fontsize(10)
 table.scale(1, 2)
 
 # Style table header
@@ -300,20 +363,20 @@ for i in range(1, len(summary_data) + 1):
         if i % 2 == 0:
             table[(i, j)].set_facecolor('#f0f0f0')
 
-ax7.text(0.5, 0.95, 'Parameter Summary with Ax Importance', 
-        ha='center', va='top', fontsize=11, fontweight='bold',
-        transform=ax7.transAxes)
+ax8.text(0.5, 0.95, 'Parameter Summary with Ax Importance', 
+        ha='center', va='top', fontsize=12, fontweight='bold',
+        transform=ax8.transAxes)
 
 # Add interpretation note
 note_text = (
     "Key Insights:\n"
-    "• Feature importance from Ax SAASBO model\n"
-    "• Based on cross-validation analysis\n"
-    "• Optimal bis:mono concentration: maximize target\n"
-    "• Parameter space is well-explored"
+    "• Feature importance from Ax GP model via cross-validation\n"
+    "• CV parity plot shows model prediction accuracy\n"
+    "• Optimal bis:mono concentration: maximize target (higher is better)\n"
+    "• Parameter space is well-explored across key dimensions"
 )
-ax7.text(0.5, 0.05, note_text, ha='center', va='bottom',
-        fontsize=8, style='italic', transform=ax7.transAxes,
+ax8.text(0.5, 0.05, note_text, ha='center', va='bottom',
+        fontsize=9, style='italic', transform=ax8.transAxes,
         bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.3))
 
 # Save figure
