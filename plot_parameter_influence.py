@@ -161,12 +161,13 @@ print(f"Ax feature importance: {ax_importance}")
 print("Running cross-validation for parity plot...")
 cv_observed = []
 cv_predicted = []
+cv_predicted_sem = []  # Standard error of mean for uncertainty bars
 if current_model is not None:
     try:
         cv_results = cross_validate(current_model)
         print(f"Cross-validation completed with {len(cv_results)} observations")
         
-        # Use the plotly figure to extract data
+        # Use the plotly figure to extract data including error bars
         from ax.plot.diagnostic import interact_cross_validation_plotly
         cv_plot = interact_cross_validation_plotly(cv_results)
         
@@ -177,7 +178,20 @@ if current_model is not None:
                     # x is observed, y is predicted
                     cv_observed.extend(list(trace.x))
                     cv_predicted.extend(list(trace.y))
+                    
+                    # Extract error bars if available
+                    if hasattr(trace, 'error_y') and trace.error_y is not None:
+                        if hasattr(trace.error_y, 'array') and trace.error_y.array is not None:
+                            cv_predicted_sem.extend(list(trace.error_y.array))
+                        else:
+                            # No error bars available, use zeros
+                            cv_predicted_sem.extend([0] * len(trace.y))
+                    else:
+                        # No error bars available, use zeros
+                        cv_predicted_sem.extend([0] * len(trace.y))
+                        
             print(f"Extracted {len(cv_observed)} CV predictions from plotly figure")
+            print(f"Uncertainty bars available: {any(sem > 0 for sem in cv_predicted_sem)}")
         else:
             print("CV plot is None or empty")
     except Exception as e:
@@ -194,9 +208,9 @@ feature_names_lower = ["h2so4", "edot", "isatin", "time"]
 # Get Ax importance values in order
 ax_importance_values = [ax_importance.get(fname, 0.25) for fname in feature_names_lower]
 
-# Create comprehensive figure
-fig = plt.figure(figsize=(16, 13))
-gs = GridSpec(4, 3, figure=fig, hspace=0.35, wspace=0.35)
+# Create comprehensive figure with better spacing
+fig = plt.figure(figsize=(18, 15))
+gs = GridSpec(4, 3, figure=fig, hspace=0.45, wspace=0.40)
 
 # Title
 fig.suptitle('Parameter Influence Analysis: Chemical Reaction Optimization (Ax-Based)', 
@@ -228,23 +242,34 @@ ax2 = fig.add_subplot(gs[1, 0])
 if len(cv_observed) > 0 and len(cv_predicted) > 0:
     cv_observed_arr = np.array(cv_observed)
     cv_predicted_arr = np.array(cv_predicted)
+    cv_predicted_sem_arr = np.array(cv_predicted_sem) if len(cv_predicted_sem) > 0 else np.zeros_like(cv_predicted_arr)
     
     # Plot parity line
     min_val = min(cv_observed_arr.min(), cv_predicted_arr.min())
     max_val = max(cv_observed_arr.max(), cv_predicted_arr.max())
     ax2.plot([min_val, max_val], [min_val, max_val], 'r--', linewidth=2, alpha=0.8, label='Perfect prediction')
     
-    # Plot CV results
-    ax2.scatter(cv_observed_arr, cv_predicted_arr, s=120, alpha=0.7, 
-               edgecolors='black', linewidth=1, c='steelblue')
+    # Plot CV results with error bars
+    has_uncertainty = np.any(cv_predicted_sem_arr > 0)
+    if has_uncertainty:
+        ax2.errorbar(cv_observed_arr, cv_predicted_arr, yerr=cv_predicted_sem_arr,
+                    fmt='o', markersize=8, alpha=0.7, capsize=5, capthick=2,
+                    ecolor='gray', elinewidth=1.5, markerfacecolor='steelblue',
+                    markeredgecolor='black', markeredgewidth=1)
+    else:
+        ax2.scatter(cv_observed_arr, cv_predicted_arr, s=120, alpha=0.7, 
+                   edgecolors='black', linewidth=1, c='steelblue')
     
     # Calculate R²
     from sklearn.metrics import r2_score
     r2 = r2_score(cv_observed_arr, cv_predicted_arr)
     
-    ax2.set_xlabel('Observed bis:mono concentration\n(higher is better)', fontweight='bold')
-    ax2.set_ylabel('Predicted bis:mono concentration\n(from CV)', fontweight='bold')
-    ax2.set_title(f'Cross-Validation Parity Plot\n(R² = {r2:.3f})', fontweight='bold', fontsize=11)
+    ax2.set_xlabel('Observed bis:mono concentration\n(higher is better)', fontweight='bold', fontsize=10)
+    ax2.set_ylabel('Predicted bis:mono concentration\n(from CV)', fontweight='bold', fontsize=10)
+    title_text = f'Cross-Validation Parity Plot\n(R² = {r2:.3f})'
+    if has_uncertainty:
+        title_text += '\nwith prediction uncertainty'
+    ax2.set_title(title_text, fontweight='bold', fontsize=11)
     ax2.grid(True, alpha=0.3)
     ax2.legend(loc='upper left', fontsize=9)
 else:
