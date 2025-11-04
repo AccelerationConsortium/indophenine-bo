@@ -172,8 +172,12 @@ if current_model is not None:
         cv_plot = interact_cross_validation_plotly(cv_results)
         
         if cv_plot is not None and len(cv_plot.data) > 0:
-            # Extract from the plotly traces
+            # Extract from the plotly traces - only use marker traces, not the diagonal reference line
             for trace in cv_plot.data:
+                # Skip the diagonal reference line (mode='lines') - only use scatter plots with markers
+                if hasattr(trace, 'mode') and trace.mode == 'lines':
+                    continue
+                    
                 if hasattr(trace, 'x') and hasattr(trace, 'y'):
                     # x is observed, y is predicted
                     cv_observed.extend(list(trace.x))
