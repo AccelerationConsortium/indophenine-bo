@@ -331,15 +331,10 @@ print("Saved suggestions to suggestions.csv")
 import matplotlib.pyplot as plt
 
 objectives = ["bis:mono_concentration"]
-# Get trials data from the experiment
+# Get trials data from historical experiments (completed trials)
 trials_data = []
-for trial_index, trial in client._experiment.trials.items():
-    if trial.status.name == "COMPLETED":
-        # Get the objective value from the trial data
-        data = trial.fetch_data()
-        if data and "bis:mono_concentration" in data.df.columns:
-            obj_value = data.df["bis:mono_concentration"].iloc[0]
-            trials_data.append((trial_index, obj_value))
+for i, exp in enumerate(historical_experiments):
+    trials_data.append((i, exp["outcome"]))
 
 # Sort by trial index and create DataFrame
 trials_data.sort(key=lambda x: x[0])
