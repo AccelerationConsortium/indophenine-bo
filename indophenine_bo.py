@@ -151,6 +151,8 @@ def normalize_composition_to_five(
 url = "https://docs.google.com/spreadsheets/d/1oyXuT6doA9RNq24BxydJk47CLnMrdZLH0OHzt3Mx-ew/export?format=csv"
 df_all = process_data(pd.read_csv(url))
 
+df_all.to_csv("historical_data_snapshot.csv", index=False)
+
 # Normalize compositions early for clarity: rescale totals in [4.8, 5.2] -> 5.0 mL
 df_all = normalize_composition_to_five(df_all)
 
