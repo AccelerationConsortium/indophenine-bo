@@ -171,17 +171,19 @@ def normalize_composition_to_five(
     return df
 
 
-# Load and preprocess training data from CSV
-print("Loading training data...")
-df_train = process_data(pd.read_csv("training_data_round1.csv"))
-df_retrain = process_data(pd.read_csv("training_data_round2.csv"))
+# Load and preprocess training data from Google Sheets
+print("Loading training data from Google Sheets...")
+# Google Sheets CSV export URL - update SHEET_ID and GID as needed
+GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1Vh1VPhx-gipbSRQqnmB5_RUXUBXV-OZ9cXYBaayLLgg/export?format=csv&gid=0"
+df_combined = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
+df_train = df_combined  # All data loaded from sheets
+df_retrain = pd.DataFrame()  # No separate retrain data
 
 # Normalize compositions early for clarity: rescale totals in [4.8, 5.2] -> 5.0 mL
 df_train = normalize_composition_to_five(df_train)
-df_retrain = normalize_composition_to_five(df_retrain)
 
-# Build combined dataframe for downstream use
-df_all = pd.concat([df_train, df_retrain], ignore_index=True)
+# Use the normalized training data directly
+df_all = df_train
 print(f"Combined dataset shape: {df_all.shape}")
 print(df_all.head())
 

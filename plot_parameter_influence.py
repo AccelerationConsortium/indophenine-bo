@@ -61,11 +61,11 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     
     return df
 
-# Load and process training data
-print("Loading training data...")
-df_train = process_data(pd.read_csv("training_data_round1.csv"))
-df_retrain = process_data(pd.read_csv("training_data_round2.csv"))
-df_all = pd.concat([df_train, df_retrain], ignore_index=True)
+# Load and process training data from Google Sheets
+print("Loading training data from Google Sheets...")
+# Google Sheets CSV export URL - update SHEET_ID and GID as needed
+GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1Vh1VPhx-gipbSRQqnmB5_RUXUBXV-OZ9cXYBaayLLgg/export?format=csv&gid=0"
+df_all = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
 
 print(f"Dataset shape: {df_all.shape}")
 print(f"Columns: {df_all.columns.tolist()}")
