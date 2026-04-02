@@ -61,11 +61,16 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     
     return df
 
-# Load and process training data from Google Sheets
-print("Loading training data from Google Sheets...")
-# Google Sheets CSV export URL - update SHEET_ID and GID as needed
+# Load and process training data from Google Sheets (with local fallback)
+print("Loading training data...")
 GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1Vh1VPhx-gipbSRQqnmB5_RUXUBXV-OZ9cXYBaayLLgg/export?format=csv&gid=0"
-df_all = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
+LOCAL_CSV = "results.csv"
+try:
+    df_all = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
+    print("Loaded from Google Sheets")
+except Exception:
+    print(f"Google Sheets unavailable, loading from {LOCAL_CSV}")
+    df_all = process_data(pd.read_csv(LOCAL_CSV))
 
 print(f"Dataset shape: {df_all.shape}")
 print(f"Columns: {df_all.columns.tolist()}")

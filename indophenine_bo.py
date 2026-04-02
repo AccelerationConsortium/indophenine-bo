@@ -28,13 +28,6 @@ from ax.plot.feature_importances import (
 from ax.modelbridge.generation_strategy import GenerationStrategy, GenerationStep
 from ax.modelbridge.registry import Models
 
-# Modular BoTorch imports for fully Bayesian SAASBO
-from ax.generators.torch.botorch_modular.surrogate import SurrogateSpec, ModelConfig
-from ax.generators.torch.botorch_modular.acquisition import Acquisition
-from ax.generators.torch.botorch_modular.optimizer import OptimizerConfig
-from ax.generators.torch.botorch_modular.generator import BoTorchGenerator
-from ax.generators.torch.botorch_modular.model import Model
-
 
 # Configuration
 sns.set_theme(style="whitegrid")
@@ -171,11 +164,16 @@ def normalize_composition_to_five(
     return df
 
 
-# Load and preprocess training data from Google Sheets
-print("Loading training data from Google Sheets...")
-# Google Sheets CSV export URL - update SHEET_ID and GID as needed
+# Load and preprocess training data from Google Sheets (with local fallback)
+print("Loading training data...")
 GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1Vh1VPhx-gipbSRQqnmB5_RUXUBXV-OZ9cXYBaayLLgg/export?format=csv&gid=0"
-df_combined = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
+LOCAL_CSV = "results.csv"
+try:
+    df_combined = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
+    print("Loaded from Google Sheets")
+except Exception:
+    print(f"Google Sheets unavailable, loading from {LOCAL_CSV}")
+    df_combined = process_data(pd.read_csv(LOCAL_CSV))
 df_train = df_combined  # All data loaded from sheets
 df_retrain = pd.DataFrame()  # No separate retrain data
 
