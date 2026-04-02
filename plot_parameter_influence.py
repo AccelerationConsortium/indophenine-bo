@@ -64,9 +64,34 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     
     return df
 
+
+def normalize_composition_to_five(
+    df: pd.DataFrame,
+    cols=("h2so4", "edot", "isatin", "toluene"),
+    lower: float = 4.5,
+    upper: float = 6.0,
+    target: float = 5.0,
+    atol: float = 1e-6,
+) -> pd.DataFrame:
+    """Rescale compositions in [4.5, 6.0] to exactly 5.0 mL at load time"""
+    df = df.copy()
+    if not all(c in df.columns for c in cols):
+        return df
+    totals = df[list(cols)].sum(axis=1)
+    mask = (
+        totals.between(lower, upper, inclusive="both")
+        & (~np.isclose(totals, target, rtol=0.0, atol=atol))
+        & (totals > 0)
+    )
+    scale = target / totals
+    for c in cols:
+        df.loc[mask, c] = df.loc[mask, c] * scale[mask]
+    return df
+
+
 # Load and process training data from Google Sheets (with local fallback)
 print("Loading training data...")
-GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1Vh1VPhx-gipbSRQqnmB5_RUXUBXV-OZ9cXYBaayLLgg/export?format=csv&gid=0"
+GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/1oyXuT6doA9RNq24BxydJk47CLnMrdZLH0OHzt3Mx-ew/export?format=csv&gid=0"
 LOCAL_CSV = "results.csv"
 try:
     df_all = process_data(pd.read_csv(GOOGLE_SHEETS_URL))
@@ -74,6 +99,8 @@ try:
 except Exception:
     print(f"Google Sheets unavailable, loading from {LOCAL_CSV}")
     df_all = process_data(pd.read_csv(LOCAL_CSV))
+
+df_all = normalize_composition_to_five(df_all)
 
 print(f"Dataset shape: {df_all.shape}")
 print(f"Columns: {df_all.columns.tolist()}")
@@ -93,7 +120,7 @@ ax_client.create_experiment(
     name="parameter_influence_analysis",
     parameters=[
         {"name": "h2so4", "type": "range", "bounds": [0.08, 0.18], "value_type": "float"},
-        {"name": "edot", "type": "range", "bounds": [0.0, 2.5], "value_type": "float"},
+        {"name": "edot", "type": "range", "bounds": [0.0, 3.5], "value_type": "float"},
         {"name": "isatin", "type": "range", "bounds": [0.0, 2.5], "value_type": "float"},
         {"name": "time", "type": "range", "bounds": [0.5, 5.0], "value_type": "float"},
     ],
