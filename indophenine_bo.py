@@ -6,15 +6,12 @@ Bayesian optimisation of bis:mono ratio using Ax platform.
 
 # Standard library imports
 import os
-from datetime import datetime
 
 # Third-party imports
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import shap  # SHAP analysis for feature explanations
 
 # Ax platform imports
@@ -81,8 +78,11 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     rename_map = {
         "H2SO4": "h2so4",
         "isatin": "isatin",
+        "isatin (mL)": "isatin",
         "edot": "edot",
+        "edot (mL)": "edot",
         "toluene": "toluene",
+        "toluene (mL)": "toluene",
         "time (s)": "time",
         "time(s)": "time",
         "time": "time",
@@ -297,6 +297,7 @@ for trial_idx, parameters in list(parameterizations.items()):
     # Guard against numerical jitter
     if toluene < 0:
         toluene = 0.0
+    volume = h2so4 + edot + isatin + toluene
     batch_trials.append(
         {
             "trial_idx": trial_idx,
@@ -305,8 +306,8 @@ for trial_idx, parameters in list(parameterizations.items()):
             "isatin": isatin,
             "toluene": toluene,  # hidden/derived
             "time": parameters["time"],
-            "volume": 5.0,
-            "volume_valid": True,
+            "volume": volume,
+            "volume_valid": np.isclose(volume, 5.0, atol=1e-6),
         }
     )
 
@@ -334,7 +335,10 @@ if current_model is not None:
             yaxis_title="Predicted bis:mono concentration (higher is better)",
             xaxis_title="Observed bis:mono concentration (higher is better)",
         )
-        cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
+        try:
+            cv_plot.write_image(os.path.join(PLOTS_DIR, "cross_validation.png"))
+        except (ValueError, ImportError):
+            pass  # kaleido not installed; HTML export still available
         cv_plot.write_html(os.path.join(PLOTS_DIR, "cross_validation.html"))
         print(
             f"Cross-validation plot saved: {os.path.join(PLOTS_DIR, 'cross_validation.png')}"
@@ -348,9 +352,12 @@ if current_model is not None:
         # Feature importance by feature
         feat_imp_by_feature = plot_feature_importance_by_feature_plotly(current_model)
         if feat_imp_by_feature is not None:
-            feat_imp_by_feature.write_image(
-                os.path.join(PLOTS_DIR, "feature_importance_by_feature.png")
-            )
+            try:
+                feat_imp_by_feature.write_image(
+                    os.path.join(PLOTS_DIR, "feature_importance_by_feature.png")
+                )
+            except (ValueError, ImportError):
+                pass  # kaleido not installed; HTML export still available
             feat_imp_by_feature.write_html(
                 os.path.join(PLOTS_DIR, "feature_importance_by_feature.html")
             )

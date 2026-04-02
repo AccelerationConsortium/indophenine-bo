@@ -35,6 +35,9 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
     
     rename_map = {
         "H2SO4": "h2so4",
+        "isatin (mL)": "isatin",
+        "edot (mL)": "edot",
+        "toluene (mL)": "toluene",
         "bis:mono concentration": "bis:mono_concentration",
         "bis:mono cocnentration": "bis:mono_concentration",
         "time (s)": "time",
@@ -48,13 +51,13 @@ def process_data(df: pd.DataFrame) -> pd.DataFrame:
             df["time"] = df["time"] / 3600.0
     
     # Coerce numerics
-    numeric_cols = ["h2so4", "isatin", "edot", "toluene", "time", "bis:mono_concentration"]
+    numeric_cols = ["h2so4", "isatin", "edot", "time", "bis:mono_concentration"]
     for col in numeric_cols:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
     
     # Drop rows without the core outcome
-    required = ["h2so4", "isatin", "edot", "toluene", "time", "bis:mono_concentration"]
+    required = ["h2so4", "isatin", "edot", "time", "bis:mono_concentration"]
     required = [c for c in required if c in df.columns]
     if required:
         df = df.dropna(subset=required)
@@ -208,9 +211,6 @@ if current_model is not None:
         import traceback
         traceback.print_exc()
 
-# Prepare data for visualization
-X = df_all[["h2so4", "edot", "isatin", "time"]].values
-y = df_all["bis:mono_concentration"].values
 feature_names = ["H2SO4", "EDOT", "Isatin", "Time"]
 feature_names_lower = ["h2so4", "edot", "isatin", "time"]
 
@@ -362,8 +362,6 @@ ax7.legend()
 
 # Plot 8: Summary Table with Ax Importance
 ax8 = fig.add_subplot(gs[3, :])
-# Plot 8: Summary Table with Ax Importance
-ax8 = fig.add_subplot(gs[3, :])
 ax8.axis('off')
 
 # Create summary with Ax importance
@@ -431,10 +429,10 @@ importance_df = pd.DataFrame({
 importance_df = importance_df.sort_values('Ax Importance', ascending=False)
 print(importance_df.to_string(index=False))
 print("\nMost Influential Parameters (by Ax):")
-for idx, row in importance_df.head(3).iterrows():
+for rank, (_, row) in enumerate(importance_df.head(3).iterrows(), start=1):
     param_name = row['Parameter']
     importance = row['Ax Importance']
-    print(f"  {idx+1}. {param_name}: {importance:.4f}")
+    print(f"  {rank}. {param_name}: {importance:.4f}")
 print("="*60)
 
 plt.close()

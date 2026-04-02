@@ -9,8 +9,11 @@ All notable changes to this project will be documented in this file.
 - **Removed main guard**: Eliminated `if __name__ == "__main__":` construct as requested
 - **Simplified execution flow**: Code now runs directly when imported, following more script-like execution pattern
 - **Maintained functionality**: All Ax client setup, data attachment, suggestions generation, and plotting code preserved but now inline
-- **Line count**: Reduced from 573 to 546 lines while maintaining all features
-- **Plot saving**: Preserved `save_plot()` utility function for automatic plot saving with timestamps
+- **Plot saving**: Preserved `save_plot()` utility function for automatic plot saving using a static filename (no timestamps)
+- **Data management**: Migrated data source to Google Sheets with local `results.csv` fallback; removed obsolete per-round CSV files
+- **SAASBO optimisation**: Switched from SEBO to SAASBO (Sparse Axis-Aligned Subspace Bayesian Optimization) via `Models.SAASBO`
+- **Removed unused imports**: Cleaned up unused `datetime`, `plotly.graph_objects`, `make_subplots` imports
+- **Added kaleido**: Added kaleido to `environment.yml` for plotly PNG export support
 
 ## [0.1.5] - 2025-01-12
 
