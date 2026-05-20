@@ -503,12 +503,14 @@ if current_model is not None:
             explainer = shap.TreeExplainer(rf_model)
             shap_values = explainer.shap_values(X_train)
 
-            # SHAP summary plot
+            feature_names = ["h2so4", "edot", "isatin", "time"]
+
+            # SHAP beeswarm summary plot (per-sample feature impacts)
             plt.figure(figsize=(10, 6))
             shap.summary_plot(
                 shap_values,
                 X_train,
-                feature_names=["h2so4", "edot", "isatin", "time"],
+                feature_names=feature_names,
                 show=False,
             )
             plt.title(
@@ -517,8 +519,63 @@ if current_model is not None:
             save_plot("shap_summary")
             plt.close()
 
+            # SHAP bar plot (mean |SHAP value| per feature)
+            plt.figure(figsize=(10, 6))
+            shap.summary_plot(
+                shap_values,
+                X_train,
+                feature_names=feature_names,
+                plot_type="bar",
+                show=False,
+            )
+            plt.title(
+                "Mean |SHAP value| per feature (impact on bis:mono concentration)"
+            )
+            save_plot("shap_bar")
+            plt.close()
+
+            # SHAP dependence plots for each feature (shows effect + interaction)
+            for feat in feature_names:
+                plt.figure(figsize=(8, 5))
+                shap.dependence_plot(
+                    feat,
+                    shap_values,
+                    X_train,
+                    feature_names=feature_names,
+                    show=False,
+                )
+                plt.title(f"SHAP dependence: {feat} (color = strongest interaction)")
+                save_plot(f"shap_dependence_{feat}")
+                plt.close()
+
+            # SHAP waterfall plot for the best experiment
+            best_idx = int(np.argmax(y_train))
+            try:
+                base_val = explainer.expected_value
+                if hasattr(base_val, "__len__"):
+                    base_val = float(np.asarray(base_val).flatten()[0])
+                else:
+                    base_val = float(base_val)
+                explanation = shap.Explanation(
+                    values=np.asarray(shap_values[best_idx]).flatten(),
+                    base_values=base_val,
+                    data=X_train[best_idx],
+                    feature_names=feature_names,
+                )
+                plt.figure(figsize=(10, 5))
+                shap.plots.waterfall(explanation, show=False)
+                plt.title(
+                    f"SHAP waterfall for best experiment "
+                    f"(bis:mono = {y_train[best_idx]:.3f})"
+                )
+                save_plot("shap_waterfall_best")
+                plt.close()
+            except Exception as wf_err:
+                print(f"Waterfall plot failed: {wf_err}")
+
             print(
-                f"SHAP summary plot saved: {os.path.join(PLOTS_DIR, 'shap_summary.png')}"
+                f"SHAP plots saved: shap_summary.png, shap_bar.png, "
+                f"shap_dependence_*.png, shap_waterfall_best.png in {PLOTS_DIR}/"
             )
 
     except Exception as e:
