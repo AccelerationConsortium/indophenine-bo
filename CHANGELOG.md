@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.7] - 2026-06-08
+
+- **Parameter space exploration plot**: Reworked to focus on space coverage of completed experiments rather than BO suggestions
+  - Removed the "new suggestions" overlays from the scatter panels
+  - Removed the volume-distribution subplot
+  - Added percentage labels to the parameter space coverage bar chart
+  - Replaced the volume subplot with an experiment-number vs. bis:mono concentration ratio scatter plot
+
 ## [0.1.6] - 2025-01-12
 
 - **Code structure changes**: Unwrapped all function definitions per reviewer feedback

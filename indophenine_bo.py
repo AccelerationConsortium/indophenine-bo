@@ -590,9 +590,10 @@ else:
 # Create visualizations
 print("Creating parameter space exploration plot...")
 if len(historical_experiments) > 0:
-    # Create a clean, focused visualisation of parameter space exploration
+    # Create a clean, focused visualisation of parameter space coverage using
+    # all completed experiments (no BO suggestions overlaid).
 
-    # Get historical data
+    # Get completed-experiment data
     hist_data = []
     outcomes = []
     for exp in historical_experiments:
@@ -603,20 +604,6 @@ if len(historical_experiments) > 0:
 
     hist_data = np.array(hist_data)
     outcomes = np.array(outcomes)
-
-    # Get new suggestions (all have exact 5.0 mL volume by construction)
-    if len(df_suggestions) > 0:
-        valid_suggestions = df_suggestions.copy()
-        new_data = []
-        for _, row in valid_suggestions.iterrows():
-            new_data.append(
-                [row["h2so4"], row["edot"], row["isatin"], row["toluene"], row["time"]]
-            )
-        new_data = (
-            np.array(new_data) if len(new_data) > 0 else np.array([]).reshape(0, 5)
-        )
-    else:
-        new_data = np.array([]).reshape(0, 5)
 
     # Create focused 2x2 plot layout
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
@@ -636,22 +623,9 @@ if len(historical_experiments) > 0:
             alpha=0.8,
             edgecolors="black",
             linewidth=1,
-            label="Historical",
+            label="Completed experiments",
         )
         plt.colorbar(scatter1, ax=ax1, label="bis:mono ratio")
-
-    if len(new_data) > 0:
-        ax1.scatter(
-            new_data[:, 0],
-            new_data[:, 1],
-            c="red",
-            s=150,
-            marker="^",
-            alpha=0.9,
-            edgecolors="darkred",
-            linewidth=2,
-            label="New suggestions",
-        )
 
     ax1.set_xlabel("Sulphuric acid (mL)", fontweight="bold")
     ax1.set_ylabel("EDOT (mL)", fontweight="bold")
@@ -670,25 +644,7 @@ if len(historical_experiments) > 0:
             alpha=0.8,
             edgecolors="darkblue",
             linewidth=1,
-            label="Historical",
-        )
-
-    if len(new_data) > 0:
-        new_predictions = (
-            valid_suggestions["predicted"].values
-            if "predicted" in valid_suggestions.columns
-            else [1.0] * len(new_data)
-        )
-        ax2.scatter(
-            new_data[:, 4],
-            new_predictions,
-            c="red",
-            s=150,
-            marker="^",
-            alpha=0.9,
-            edgecolors="darkred",
-            linewidth=2,
-            label="New suggestions",
+            label="Completed experiments",
         )
 
     ax2.set_xlabel("Time (hours)", fontweight="bold")
@@ -697,83 +653,67 @@ if len(historical_experiments) > 0:
     ax2.legend()
     ax2.grid(True, alpha=0.3)
 
-    # Plot 3: Parameter range coverage (simplified bar chart)
+    # Plot 3: Parameter range coverage (with percentage labels)
     ax3 = axes[1, 0]
     param_names = ["H₂SO₄", "EDOT", "Isatin", "Time"]
-    param_bounds_list = [[0.08, 0.18], [0.0, 2.5], [0.0, 2.5], [0.5, 5.0]]
+    param_bounds_list = [[0.08, 0.18], [0.0, 3.5], [0.0, 2.5], [0.5, 5.0]]
 
-    historical_coverage = []
-    new_coverage = []
-
+    coverage = []
     for i, (param, bounds) in enumerate(zip(param_names, param_bounds_list)):
         total_range = bounds[1] - bounds[0]
-        if len(hist_data) > 0:
-            hist_range = hist_data[:, i].max() - hist_data[:, i].min()
-            hist_cov = (hist_range / total_range) * 100
-            historical_coverage.append(hist_cov)
-
-            if len(new_data) > 0:
-                combined = np.concatenate([hist_data[:, i], new_data[:, i]])
-                new_range = combined.max() - combined.min()
-                new_cov = (new_range / total_range) * 100
-                new_coverage.append(new_cov - hist_cov)  # Expansion
-            else:
-                new_coverage.append(0)
+        if len(hist_data) > 0 and total_range > 0:
+            data_range = hist_data[:, i].max() - hist_data[:, i].min()
+            coverage.append((data_range / total_range) * 100)
         else:
-            historical_coverage.append(0)
-            new_coverage.append(0)
+            coverage.append(0)
 
     x_pos = np.arange(len(param_names))
-    bars1 = ax3.bar(
+    bars = ax3.bar(
         x_pos,
-        historical_coverage,
+        coverage,
         color="steelblue",
         alpha=0.8,
-        label="Historical coverage",
+        label="Coverage of search space",
     )
-    bars2 = ax3.bar(
-        x_pos,
-        new_coverage,
-        bottom=historical_coverage,
-        color="coral",
-        alpha=0.8,
-        label="New exploration",
-    )
+
+    # Annotate each bar with its coverage percentage
+    for bar, cov in zip(bars, coverage):
+        ax3.annotate(
+            f"{cov:.0f}%",
+            xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            xytext=(0, 3),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontweight="bold",
+        )
 
     ax3.set_xlabel("Parameters", fontweight="bold")
     ax3.set_ylabel("Coverage (%)", fontweight="bold")
     ax3.set_title("Parameter Space Coverage", fontweight="bold")
     ax3.set_xticks(x_pos)
     ax3.set_xticklabels(param_names)
+    ax3.set_ylim(0, max(coverage + [1]) * 1.15)
     ax3.legend()
     ax3.grid(True, alpha=0.3)
 
-    # Plot 4: Volume consistency check
+    # Plot 4: Experiment number vs concentration ratio
     ax4 = axes[1, 1]
-    volumes_hist = [5.0 for _ in historical_experiments]
-    volumes_new = df_suggestions["volume"].values if len(df_suggestions) > 0 else []
-
-    ax4.hist(
-        volumes_hist,
-        bins=[4.95, 5.0, 5.05],
-        alpha=0.7,
-        label="Historical",
-        color="blue",
-        edgecolor="darkblue",
+    experiment_numbers = np.arange(1, len(outcomes) + 1)
+    ax4.scatter(
+        experiment_numbers,
+        outcomes,
+        c="steelblue",
+        s=100,
+        alpha=0.8,
+        edgecolors="darkblue",
+        linewidth=1,
+        label="Completed experiments",
     )
-    if len(volumes_new) > 0:
-        ax4.hist(
-            volumes_new,
-            bins=[4.95, 5.0, 5.05],
-            alpha=0.7,
-            label="New suggestions",
-            color="red",
-            edgecolor="darkred",
-        )
 
-    ax4.set_xlabel("Total Volume (mL)")
-    ax4.set_ylabel("Frequency")
-    ax4.set_title("Volume Distribution (Fixed 5.0 mL)")
+    ax4.set_xlabel("Experiment number", fontweight="bold")
+    ax4.set_ylabel("bis:mono ratio", fontweight="bold")
+    ax4.set_title("Experiment Number vs Concentration Ratio", fontweight="bold")
     ax4.legend()
     ax4.grid(True, alpha=0.3)
 
