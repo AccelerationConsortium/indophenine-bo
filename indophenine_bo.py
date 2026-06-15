@@ -711,6 +711,17 @@ if len(historical_experiments) > 0:
         label="Completed experiments",
     )
 
+    ratio_export_df = pd.DataFrame(
+        {
+            "experiment_number": experiment_numbers,
+            "bis_mono_ratio": outcomes,
+        }
+    )
+    ratio_export_path = os.path.join(
+        PLOTS_DIR, "experiment_number_vs_concentration_ratio.xlsx"
+    )
+    ratio_export_df.to_excel(ratio_export_path, index=False)
+
     ax4.set_xlabel("Experiment number", fontweight="bold")
     ax4.set_ylabel("bis:mono ratio", fontweight="bold")
     ax4.set_title("Experiment Number vs Concentration Ratio", fontweight="bold")

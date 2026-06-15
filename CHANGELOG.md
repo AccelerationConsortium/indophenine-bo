@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.8] - 2026-06-15
+
+- Added Excel export for the "Experiment Number vs Concentration Ratio" panel data:
+  - `plots/experiment_number_vs_concentration_ratio.xlsx`
+  - columns: `experiment_number`, `bis_mono_ratio`
+
 ## [0.1.7] - 2026-06-08
 
 - **Parameter space exploration plot**: Reworked to focus on space coverage of completed experiments rather than BO suggestions

@@ -10,6 +10,7 @@ dependencies:
   - scikit-learn
   - plotly
   - kaleido
+  - openpyxl
   - shap
   - pip
   - pip:
