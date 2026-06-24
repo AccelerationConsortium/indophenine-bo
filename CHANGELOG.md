@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.9] - 2026-06-24
+
+- Added CSV export of the SHAP analysis points so collaborators can re-plot the
+  beeswarm summary:
+  - `plots/shap_values.csv`
+  - columns: `experiment_number`, `<feature>_value`, `<feature>_shap` (for
+    `h2so4`, `edot`, `isatin`, `time`), `bis_mono_ratio`, `base_value`
+
 ## [0.1.8] - 2026-06-15
 
 - Added Excel export for the "Experiment Number vs Concentration Ratio" panel data:

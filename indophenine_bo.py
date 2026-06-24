@@ -505,6 +505,27 @@ if current_model is not None:
 
             feature_names = ["h2so4", "edot", "isatin", "time"]
 
+            # Export SHAP analysis points (feature values + SHAP values per
+            # experiment) so collaborators can re-plot the beeswarm summary.
+            shap_array = np.asarray(shap_values)
+            base_value = explainer.expected_value
+            if hasattr(base_value, "__len__"):
+                base_value = float(np.asarray(base_value).flatten()[0])
+            else:
+                base_value = float(base_value)
+            shap_export_df = pd.DataFrame(
+                {"experiment_number": np.arange(1, len(X_train) + 1)}
+            )
+            for i, feat in enumerate(feature_names):
+                shap_export_df[f"{feat}_value"] = X_train[:, i]
+            for i, feat in enumerate(feature_names):
+                shap_export_df[f"{feat}_shap"] = shap_array[:, i]
+            shap_export_df["bis_mono_ratio"] = y_train
+            shap_export_df["base_value"] = base_value
+            shap_export_path = os.path.join(PLOTS_DIR, "shap_values.csv")
+            shap_export_df.to_csv(shap_export_path, index=False)
+            print(f"SHAP analysis points saved to {shap_export_path}")
+
             # SHAP beeswarm summary plot (per-sample feature impacts)
             plt.figure(figsize=(10, 6))
             shap.summary_plot(
