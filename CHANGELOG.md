@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.7] - 2026-12-23
+
+- Added `loco_cv_original/`: the original Ax and scikit-learn scripts behind the held-out R² values posted in issue #13.
+
 ## [0.1.6] - 2026-12-24
 
 - Added `loco_cv_rf_vs_saasbo.ipynb`: leave-one-condition-out cross-validation of the random forest behind the SHAP figure and the SAASBO GP, on an embedded copy of `results.csv` (PR #7, commit `b98474f`). Runs in Colab. Executed with botorch 0.19.0, scikit-learn 1.10.0 (issue #13).
