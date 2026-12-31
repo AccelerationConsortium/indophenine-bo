@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = "AccelerationConsortium/indophenine-bo"
@@ -20,7 +21,6 @@ AGENTS = {"Copilot": "GitHub Copilot", "copilot-swe-agent[bot]": "GitHub Copilot
           "github-actions[bot]": "Claude Code (GitHub Action)", "claude[bot]": "Claude Code (GitHub Action)"}
 PEOPLE = {"sgbaird": "S. G. Baird", "XZaitzeff": "X. Zaitzeff", "DeLucaS9": "S. De Luca",
           "nipunupta0092": "N. K. Gupta", "JBerbigier": "J. Faleiro Berbigier"}
-REVIEW_NOTE = "*[Left out: text quoted from the confidential peer review]*"
 
 
 def api(path):
@@ -33,9 +33,6 @@ redactions = Counter()
 
 
 def redact(text):
-    # paragraphs that quote the reviewers
-    text, n = re.subn(r"(?ms)^\**Reviewer [12]\**: .*?(?=^\s*$|\Z)", REVIEW_NOTE + "\n", text)
-    redactions["reviewer quotation"] += n
     for name, rx in [
         ("share link", r"https?://(?:www\.)?(?:dropbox\.com|docs\.google\.com|drive\.google\.com|1drv\.ms|[\w-]+\.sharepoint\.com)[^\s<>\"')\]]*"),
         ("e-mail address", r"(?:mailto:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
@@ -69,6 +66,10 @@ for n, t in threads.items():
             if r["body"]:
                 t["posts"].append(("Review", {**r, "created_at": r["submitted_at"]}))
 
+with ThreadPoolExecutor(8) as pool:
+    everything = [p for t in threads.values() for _, p in t["posts"]]
+    rendered = dict(zip([p["html_url"] for p in everything], pool.map(lambda p: render(p["body"]), everything)))
+
 posts = Counter()
 toc, body = [], []
 for n in sorted(threads):
@@ -86,7 +87,7 @@ for n in sorted(threads):
         who = AGENTS.get(login) or PEOPLE.get(login, login)
         when = p["created_at"].replace("T", " ")[:16]
         body.append(f'<div class="{"ai" if ai or drafted else "person"}"><p class="h"><b>{who}</b>{" (drafted with Claude Code)" if drafted else ""} · '
-                    f'{label} · {when} UTC · <a href="{p["html_url"]}">link</a></p>{render(p["body"]) or "<p><i>No text.</i></p>"}</div>')
+                    f'{label} · {when} UTC · <a href="{p["html_url"]}">link</a></p>{rendered[p["html_url"]] or "<p><i>No text.</i></p>"}</div>')
 
 front = (HERE / "front.html").read_text(encoding="utf8")
 last = max(p["created_at"] for t in threads.values() for _, p in t["posts"])[:10]
