@@ -30,7 +30,7 @@
 \begin{document}
 \maketitle
 
-This document describes how the reaction conditions were chosen, lists the \nRuns{} reactions analysed in the article, and reports how much repeated reactions differed and how well the models predicted conditions they had not seen. Tables, figures and numbers in Sections~\ref{sec:bo} to~\ref{sec:course} are generated from the data files in the project repository (Section~\ref{sec:data}).
+This document describes how the reaction conditions were chosen, lists the \nRuns{} reactions analysed in the article, and reports how much repeated reactions differed and how well the models predicted conditions they had not seen. The data tables, the figures and the statistics are generated from the data files in the project repository (Section~\ref{sec:data}).
 
 \section{Materials and general procedures}\label{sec:materials}
 \todo{bring in Section S1 of the current Word SI unchanged}
@@ -63,15 +63,15 @@ Reaction time (h) & 0.5 & 5.0 \\
 The \nRuns{} reactions cover \nCond{} distinct conditions, in four stages (the letters are used in Table~\ref{tab:record}):
 \begin{itemize}
 \item \textbf{I, initial conditions} (24 July to 6 August 2025): \nCondInitial{} conditions in duplicate, \nInitial{} reactions. \todo{Sofia: how were these six chosen? The draft says Latin hypercube sampling, but two of them share one composition and differ only in time}
-\item \textbf{F, further conditions} (11 to 19 August 2025): \nCondFurther{} conditions in duplicate, \nFurther{} reactions. The two conditions of 19 August match suggestions made with BayBE from the first 12 conditions. \todo{Nipun, Sofia: how were the six conditions of 11 to 15 August chosen?}
+\item \textbf{F, further conditions} (11 to 19 August 2025): \nCondFurther{} conditions in duplicate, \nFurther{} reactions. The two conditions of 19 August are two of the six suggestions made with BayBE from the first 12 conditions. \todo{Nipun, Sofia: how were the six conditions of 11 to 15 August chosen?}
 \item \textbf{T, time course} (26 August, 5 and 11 September 2025): \nCondCourse{} reaction times at one composition, once on each of three days, \nCourse{} reactions (Section~\ref{sec:course}). The \SI{1}{h} point repeats a condition of 19 August.
 \item \textbf{B, model-suggested batch} (measured 23 February 2026): \nCondBatch{} conditions in duplicate, \nBatch{} reactions, from a batch of six suggestions (Table~\ref{tab:batch}).
 \end{itemize}
 
-An exploratory correlation analysis of the first 12 conditions, carried out before the time course, ranked reaction time highest (absolute correlation with bis-mono-R of 0.43). This ranking was not used to draw conclusions about parameter importance.
+An exploratory analysis of the first 12 conditions, carried out before the time course, gave no consistent ranking of the variables. Reaction time had the highest absolute correlation with bis-mono-R (0.43), whereas a random forest ranked toluene volume first and time second (notebook in \texttt{campaign\_2025-08/}). These rankings were not used to draw conclusions about parameter importance.
 
 \subsection{Model and acquisition function}
-The batch was generated with Ax~1.x and BoTorch,\cite{ax,botorch} using a Gaussian process with the sparse axis-aligned subspace (SAAS) prior,\cite{saas} which favours models in which few variables matter. The model was fitted by Markov chain Monte Carlo (512 warm-up steps, 256 samples) to the 46 reactions of stages I, F and T, each entered as a separate observation. The acquisition function was left at the Ax default. Compositions were scaled to a total of \SI{5}{mL} before fitting, because the volumes of stages I, F and T add up to \SI{5}{mL} without the \ce{H2SO4}.
+The batch was generated with Ax and BoTorch,\cite{ax,botorch} using a Gaussian process with the sparse axis-aligned subspace (SAAS) prior,\cite{saas} which favours models in which few variables matter. The model was fitted by Markov chain Monte Carlo (512 warm-up steps, 256 samples) to the 46 reactions of stages I, F and T, each entered as a separate observation. The acquisition function was left at the Ax default. The script uses the interface of Ax version~1; the exact version was not recorded. Compositions were scaled to a total of \SI{5}{mL} before fitting, because the volumes of stages I, F and T add up to \SI{5}{mL} without the \ce{H2SO4}.
 
 The script entered each measurement with a standard error of zero, so the model treated the ratios as free of noise. The repeats show that they were not (Section~\ref{sec:noise}). Section~\ref{sec:cv} therefore reports the model both with this setting and with the noise inferred from the data.
 
@@ -87,12 +87,12 @@ Trial & \ce{H2SO4} (mL) & Isatin (mL) & EDOT (mL) & Toluene (mL) & Time (h) & Pr
 \end{tabular}
 \end{table}
 
-None of the four measured suggestions exceeded the highest ratio already in the dataset (\ratioMax{}, stage T).
+No single reaction of this batch exceeded the highest ratio already in the dataset (\ratioMax{}, stage T). Averaged over repeats, trial 50 has the highest ratio of any condition (\topMean{}, $n=\topN{}$), but the next condition is practically equal (\nextMean{}, $n=\nextN{}$: \SI{1}{h} at the time-course composition). The data do not distinguish the two.
 
 \section{Record of the analysed reactions}\label{sec:record}
 Table~\ref{tab:record} lists the \nRuns{} reactions. The ratio ranged from \ratioMin{} to \ratioMax{}.
 
-\begingroup\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begingroup\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.95}
 \begin{longtable}{rrllccccccccc}
 \caption{The \nRuns{} analysed reactions. Cond.: condition number, shared by repeats. Stage: see Section~\ref{sec:bo}. Volumes are as recorded; in stages I, F and T, isatin, EDOT and toluene add up to \SI{5}{mL} and the \ce{H2SO4} is extra, whereas in stage B the \ce{H2SO4} is included. Dates are 2025, except 23 February 2026. Product amounts were not recorded in the data file for stage B.}\label{tab:record}\\
 \toprule
@@ -111,18 +111,18 @@ No. & Cond. & Stage & Date & \ce{H2SO4} & Isatin & EDOT & Toluene & Time & Bis-I
 \noindent\textsuperscript{a}Value as recorded. The suggested volume was \SI{2.371}{mL}, with which the four volumes add up to \SI{5.000}{mL}; with \SI{3.271}{mL} they add up to \SI{5.900}{mL}. \todo{Jonatas: confirm which volume was dispensed}
 
 \section{Spread between repeated reactions}\label{sec:noise}
-Two reactions at the same condition on the same day differed little: the pooled standard deviation of the ratio was \sdSameDay{} (\nSameDayPairs{} pairs). In the time course, where each condition was run on three different days, it was \sdCourse{}. Pooled over all repeats of a condition, it was \sdPooled{}. Differences between conditions that are smaller than about 0.1 to 0.2 should therefore not be interpreted, especially when the reactions were run on different days.
+For two reactions at the same condition on the same day, the pooled standard deviation of the ratio was \sdSameDay{} (\nSameDayPairs{} pairs; largest difference \maxPairGap{}). In the time course, where each condition was run on three different days, it was \sdCourse{}. Pooled over all repeats of a condition, it was \sdPooled{}. With these values, two single reactions at the same condition would differ by up to about \diffSameDay{} on the same day and \diffCourse{} on different days (95\% range, $1.96\sqrt{2}$ standard deviations). Smaller differences between single reactions should not be interpreted.
 
 \section{Predictive performance of the models}\label{sec:cv}
 We tested whether the models could predict conditions they had not seen. All repeats of one condition were left out together, the model was fitted to the remaining conditions, and the left-out ratios were predicted. This was repeated for every condition. Leaving out single reactions instead would leave a repeat of the same condition in the training data and make the models look better than they are. The \SI{3.271}{mL} entry was taken as \SI{2.371}{mL} (Table~\ref{tab:record}).
 
 \begin{table}[h]
 \centering\small
-\caption{Prediction of left-out conditions. $R^2$ is $1-\mathrm{SS}_\mathrm{res}/\mathrm{SS}_\mathrm{tot}$: 1 is perfect, 0 is no better than the overall mean, and negative values are worse. MAE: mean absolute error of the ratio. GP: Gaussian process with the SAAS prior, fitted with Ax~0.5.0 and the bounds of Table~\ref{tab:space}, one random seed. The first two rows use the 46 reactions available when the final batch was suggested.}
+\caption{Prediction of left-out conditions. $R^2$ is $1-\mathrm{SS}_\mathrm{res}/\mathrm{SS}_\mathrm{tot}$: 1 is perfect, 0 is no better than the overall mean, and negative values are worse. MAE: mean absolute error of the ratio. GP: Gaussian process with the SAAS prior, fitted with Ax~0.5.0 and the bounds of Table~\ref{tab:space}. Zero noise is the setting used in the campaign. For $R^2$, the lowest and highest value over the random seeds is given. The rows with 46 reactions use the data available when the final batch was suggested.}
 \label{tab:cv}
-\begin{tabular}{lccc}
+\begin{tabular}{lccccc}
 \toprule
-Model and data & Conditions & $R^2$ & MAE \\
+Model & Reactions & Conditions & Seeds & $R^2$ & MAE \\
 \midrule
 \rows{cv}\bottomrule
 \end{tabular}
@@ -131,11 +131,11 @@ Model and data & Conditions & $R^2$ & MAE \\
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.85\textwidth]{generated/parity}
-\caption{Measured ratios against predictions for left-out conditions, all \nRuns{} reactions. Left: Gaussian process with the campaign settings (zero noise); bars are one standard deviation of the prediction. Right: random forest (one seed). The dashed line marks perfect prediction. Neither model follows it.}
+\caption{Measured ratios against predictions for left-out conditions, all \nRuns{} reactions. Left: Gaussian process with the campaign settings (zero noise, one seed); bars are one standard deviation of the prediction. Right: random forest (one seed). The dashed line marks perfect prediction. Neither model follows it.}
 \label{fig:parity}
 \end{figure}
 
-The Gaussian process explained almost none of the variation between left-out conditions ($R^2$ of \rTwoZeroAll{} to \rTwoLearnedAll{}), and the random forest did worse than the overall mean ($R^2 = \rTwoRF{}$; Table~\ref{tab:cv}, Fig.~\ref{fig:parity}). Feature importances from such models describe how a model fits its own training data. They are not evidence of which variables control the reaction, so the article reports none.
+The Gaussian process explained almost none of the variation between left-out conditions (Table~\ref{tab:cv}, Fig.~\ref{fig:parity}), and the random forest did worse than the mean of the other conditions. With wider bounds and the EDOT entry as recorded, the notebook in Table~\ref{tab:files} gives a Gaussian-process $R^2$ of $-0.08$ to $-0.02$, so even the sign depends on these choices. Feature importances from such models describe how a model fits its own training data. They are not evidence of which variables control the reaction.
 
 \section{Time course}\label{sec:course}
 The time course used \SI{0.18}{mL} \ce{H2SO4}, \SI{1.8}{mL} isatin solution, \SI{2.4}{mL} EDOT solution and \SI{0.8}{mL} toluene. Table~\ref{tab:course} and Fig.~\ref{fig:course} show the three series.
@@ -173,6 +173,7 @@ Data and code are in the project repository (\url{\repo}) under the MIT license.
 File or folder & Contents \\
 \midrule
 \texttt{results.csv} & The \nRuns{} analysed reactions (Table~\ref{tab:record}) \\
+\texttt{campaign\_2025-08/} & BayBE notebook with the exploratory rankings and six suggestions \\
 \texttt{campaign\_2025-09/} & Script, settings and output of the final batch (Tables~\ref{tab:space} and~\ref{tab:batch}) \\
 \texttt{loco\_cv\_original/} & Scripts that test the models on left-out conditions \\
 \texttt{loco\_cv\_rf\_vs\_saasbo.ipynb} & The same test as a notebook, with the volumes as recorded and wider bounds \\
@@ -193,7 +194,7 @@ Table~\ref{tab:ai} lists the AI tools recorded in the repository's history.
 \toprule
 Tool & Dates & Use \\
 \midrule
-GitHub Copilot coding agent & August 2025 to June 2026 & Refactoring of the optimization script; plots, including the earlier feature-importance plots \\
+GitHub Copilot coding agent & August 2025 to June 2026 & Writing and refactoring of the optimization script, including the first version with the SAAS prior; plots, including the earlier feature-importance plots \\
 Claude Code (Anthropic) & December 2026 & Tests on left-out conditions, checks of the data, and drafting of this document \\
 \bottomrule
 \end{tabular}

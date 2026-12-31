@@ -60,6 +60,14 @@ num["sdSameDay"] = f"{pooled(d.groupby(['cond', 'Date']).ratio):.3f}"
 num["sdPooled"] = f"{pooled(d.groupby('cond').ratio):.3f}"
 course = d[d.stage == "T"]
 num["sdCourse"] = f"{pooled(course.groupby('cond').ratio):.3f}"
+num["diffSameDay"] = f"{1.96 * 2**0.5 * pooled(d.groupby(['cond', 'Date']).ratio):.2f}"
+num["diffCourse"] = f"{1.96 * 2**0.5 * pooled(course.groupby('cond').ratio):.2f}"
+pair = d.groupby(["cond", "Date"]).ratio.agg(np.ptp)
+num["maxPairGap"] = f"{pair.max():.2f}"
+top = d.groupby("cond").ratio.agg(["mean", "size"]).sort_values("mean", ascending=False)
+num["topMean"], num["topN"] = f"{top['mean'].iloc[0]:.2f}", int(top["size"].iloc[0])
+num["nextMean"], num["nextN"] = f"{top['mean'].iloc[1]:.2f}", int(top["size"].iloc[1])
+assert d[d.cond == top.index[0]].stage.eq("B").all()
 num["nSameDayPairs"] = int((d.groupby(["cond", "Date"]).size() == 2).sum())
 
 # Time course
@@ -79,29 +87,37 @@ fig.tight_layout(); fig.savefig(OUT / "course.pdf"); plt.close(fig)
 q = pd.read_csv("data/loco_predictions.csv", keep_default_na=False)
 def r2(y, m): return 1 - ((y - m) ** 2).sum() / ((y - y.mean()) ** 2).sum()
 def score(s): return r2(s.observed, s.predicted), (s.observed - s.predicted).abs().mean()
+def rng(v):
+    lo, hi = f"{min(v):.2f}", f"{max(v):.2f}"
+    return (f"${lo}$" if lo == hi else f"${lo}$ to ${hi}$").replace("-0.00", "0.00")
+
 rows = []
-for name, sel in [
-    ("GP, campaign settings (zero noise), 46 reactions", dict(noise="zero", data="batch")),
-    ("GP, noise inferred, 46 reactions", dict(noise="learned", data="batch")),
-    ("GP, campaign settings (zero noise), all 54", dict(noise="zero", data="all")),
-    ("GP, noise inferred, all 54", dict(noise="learned", data="all")),
+for title, model, noise, data, key in [
+    ("GP, zero noise", "SAASBO GP", "zero", "batch", "rTwoZeroBatch"),
+    ("GP, noise inferred", "SAASBO GP", "learned", "batch", "rTwoLearnedBatch"),
+    ("Random forest", "random forest", "", "batch", "rTwoRFBatch"),
+    ("Mean of the other conditions", None, "", "batch", "rTwoMeanBatch"),
+    ("GP, zero noise", "SAASBO GP", "zero", "all", "rTwoZeroAll"),
+    ("GP, noise inferred", "SAASBO GP", "learned", "all", "rTwoLearnedAll"),
+    ("Random forest", "random forest", "", "all", "rTwoRF"),
+    ("Random forest, EDOT entry as recorded", "random forest", "", "recorded", "rTwoRFRecorded"),
+    ("Mean of the other conditions", None, "", "all", "rTwoMean"),
 ]:
-    s = q[(q.model == "SAASBO GP") & (q.noise == sel["noise"]) & (q.data == sel["data"])]
-    a, e = score(s)
-    num["rTwo" + {"zero": "Zero", "learned": "Learned"}[sel["noise"]] + sel["data"].title()] = f"{a:.2f}"
-    rows.append(f"{name} & {s.condition.nunique()} & ${a:.2f}$ & {e:.2f} \\\\")
-rf = q[q.model == "random forest"].groupby("seed")[["observed", "predicted"]].apply(score)
-num["rTwoRF"] = f"{np.mean([x[0] for x in rf]):.2f}"
-rows.append(f"Random forest, all 54 (mean of 5 seeds) & {d.cond.nunique()} & ${num['rTwoRF']}$ & {np.mean([x[1] for x in rf]):.2f} \\\\")
-base = q[(q.model == "SAASBO GP") & (q.noise == "zero") & (q.data == "all")]
-mean_pred = pd.Series([base.observed[base.condition != c].mean() for c in base.condition], index=base.index)
-num["rTwoMean"] = f"{r2(base.observed, mean_pred):.2f}"
-rows.append(f"Mean of the other conditions, all 54 & {d.cond.nunique()} & ${num['rTwoMean']}$ & {(base.observed - mean_pred).abs().mean():.2f} \\\\")
+    s = q[(q.model == (model or "random forest")) & (q.noise == noise) & (q.data == data)]
+    if model is None:
+        s = s[s.seed == 0].copy()
+        s["predicted"] = [s.observed[s.condition != c].mean() for c in s.condition]
+    res = [score(x) for _, x in s.groupby("seed")]
+    num[key] = rng([x[0] for x in res])
+    if key == "rTwoZeroAll":
+        rows.append("\\addlinespace")
+    rows.append(f"{title} & {s.row.nunique()} & {s.condition.nunique()} & {len(res) if model else '--'} & {num[key]} & {np.mean([x[1] for x in res]):.2f} \\\\")
 (OUT / "cv.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
+base = q[(q.model == "SAASBO GP") & (q.noise == "zero") & (q.data == "all") & (q.seed == 0)]
 
 fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.0), sharex=True, sharey=True)
 for ax, s, t in [(axes[0], base, "Gaussian process"),
-                 (axes[1], q[(q.model == "random forest") & (q.seed == 0)], "Random forest")]:
+                 (axes[1], q[(q.model == "random forest") & (q.data == "all") & (q.seed == 0)], "Random forest")]:
     ax.plot([0.2, 1.2], [0.2, 1.2], "--", color="0.5", lw=1)
     if t.startswith("G"):
         ax.errorbar(s.observed, s.predicted, yerr=s.sd.astype(float), fmt="none", ecolor="0.75", lw=0.8)

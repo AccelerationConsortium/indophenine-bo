@@ -1,0 +1,1 @@
+Notebook `baybe.ipynb`, copied unmodified from commit `722dbbe` (August 2025). It fits BayBE to the 12 conditions measured by 15 August, ranks the variables in three ways, and suggests six conditions. Two of the six match the conditions run on 19 August.
