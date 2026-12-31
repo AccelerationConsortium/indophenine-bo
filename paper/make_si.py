@@ -34,10 +34,11 @@ def sci(v):
     m, e = f"{v:.2e}".split("e")
     return f"${m}\\times10^{{{int(e)}}}$"
 
+d["ex"] = pd.read_csv("data/experiment_numbers.csv").experiment
 rows = []
-for i, r in d.iterrows():
+for _, r in d.sort_values("ex").iterrows():
     note = "\\textsuperscript{a}" if abs(r.edot - 3.271306) < 1e-6 else ""
-    rows.append(f"{i + 1} & {r.cond} & {r.stage} & {r.Date} & {r.acid:.3f} & {r.isatin:.3f} & {r.edot:.3f}{note} & "
+    rows.append(f"{r.ex} & {r.cond} & {r.stage} & {r.Date} & {r.acid:.3f} & {r.isatin:.3f} & {r.edot:.3f}{note} & "
                 f"{r.toluene:.3f} & {r.h:.2f} & {sci(r.bis)} & {sci(r.mono)} & {r.ratio:.3f} \\\\")
 (OUT / "record.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
@@ -82,6 +83,17 @@ for c, m, k in zip(COURSE, "osD", ["#0072B2", "#D55E00", "#009E73"]):
 ax.set(xlabel="Reaction time (h)", ylabel="Bis-Indo:Mono-Indo ratio", ylim=(0, 1.25))
 ax.legend(frameon=False, title="2025", fontsize=8)
 fig.tight_layout(); fig.savefig(OUT / "course.pdf"); plt.close(fig)
+
+# Share of isatin in each product (two isatin per molecule, 0.0285 M stock)
+fig, axes = plt.subplots(1, 3, figsize=(6.6, 2.5), sharey=True)
+for ax, c in zip(axes, COURSE):
+    s = course[course.Date == c].sort_values("h")
+    for col, m, k, lab in [("mono", "o", "#D55E00", "Mono-Indo"), ("bis", "s", "#0072B2", "Bis-Indo")]:
+        ax.plot(s.h, 100 * 2 * s[col] / (s.isatin * 0.0285e-3), marker=m, ms=4, lw=1, color=k, label=lab)
+    ax.set(title=f"{c.split()[1]} {dict(Aug='August', Sep='September')[c[:3]]} 2025", xlabel="Reaction time (h)")
+axes[0].set(ylabel="Isatin converted (%)", ylim=(0, None))
+axes[0].legend(frameon=False, fontsize=8)
+fig.tight_layout(); fig.savefig(OUT / "products.pdf"); plt.close(fig)
 
 # Held-out prediction
 q = pd.read_csv("data/loco_predictions.csv", keep_default_na=False)

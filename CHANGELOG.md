@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 - Merged the analysis code and data of PR #7.
 - Added `paper/`: Supplementary Information source, the script that generates its tables, figures and numbers, and the held-out predictions it uses.
+- Merged the experimental sections and figures of the coauthors' Word SI (14 December 2026) into `paper/si.tex`.
 - Added `campaign_2025-08/`: the BayBE notebook of August 2025 (commit `722dbbe`).
 - Added `campaign_2025-09/`: the script and output that produced the final batch of suggestions (commit `a47b618`), which was only on the branch of the closed PR #8.
 - Added `CITATION.cff`, `.zenodo.json` and `.gitattributes` for a Zenodo release.
