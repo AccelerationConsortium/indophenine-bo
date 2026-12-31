@@ -1,0 +1,66 @@
+{
+  "title": "indophenine-bo: data and code for Bayesian optimization of mono- and bisthiophene-indophenine selectivity",
+  "upload_type": "software",
+  "description": "<p>Data and code for the article \"Reaction Selectivity and Landscape Exploration in Mono- and Bisthiophene-Indophenine Formation\". The release contains the 54 analysed reactions, the Bayesian optimization scripts and the final batch of suggested conditions, the tests of the models on left-out conditions, and the source of the Supplementary Information.</p>",
+  "creators": [
+    {
+      "name": "De Luca, Sofia",
+      "affiliation": "Department of Chemistry, University of Toronto; Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Zaitzeff, Xavier",
+      "affiliation": "Department of Mechanical Engineering, Brigham Young University"
+    },
+    {
+      "name": "Baird, Sterling G.",
+      "affiliation": "Department of Mechanical Engineering, Brigham Young University; Acceleration Consortium, University of Toronto",
+      "orcid": "0000-0002-4491-6876"
+    },
+    {
+      "name": "Ngan, Monique",
+      "affiliation": "Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Melville, Owen A.",
+      "affiliation": "Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Chow, Kelvin",
+      "affiliation": "Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Mills, Harrison A.",
+      "affiliation": "Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Faleiro Berbigier, Jônatas",
+      "affiliation": "Department of Chemistry, University of Toronto"
+    },
+    {
+      "name": "Gupta, Nipun Kumar",
+      "affiliation": "Acceleration Consortium, University of Toronto"
+    },
+    {
+      "name": "Seferos, Dwight S.",
+      "affiliation": "Department of Chemistry, University of Toronto; Department of Chemical Engineering and Applied Chemistry, University of Toronto; Acceleration Consortium, University of Toronto"
+    }
+  ],
+  "keywords": [
+    "indophenine",
+    "Bayesian optimization",
+    "self-driving laboratory",
+    "automated synthesis",
+    "reaction selectivity",
+    "isatin",
+    "EDOT"
+  ],
+  "license": "mit",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/AccelerationConsortium/indophenine-bo",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ]
+}

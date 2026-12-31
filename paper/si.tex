@@ -1,0 +1,210 @@
+% Supplementary Information. Build from paper/: python make_si.py && latexmk -pdf si.tex
+% Numbers in the text are macros written by make_si.py from ../results.csv and data/.
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,array,amsmath,xcolor}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\usepackage[super,sort&compress,comma]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[skip=6pt,font=small]{caption}
+\setlength{\LTcapwidth}{\textwidth}
+\usepackage[section]{placeins}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TO DO: #1]}}}
+\newcommand{\repo}{https://github.com/AccelerationConsortium/indophenine-bo}
+% Table rows from a file. Plain \input fails right before \bottomrule.
+\makeatletter\newcommand{\rows}[1]{\@@input generated/#1 }\makeatother
+\input{generated/numbers}
+
+\title{Supplementary Information\\[2mm]\large Reaction Selectivity and Landscape Exploration in Mono- and Bisthiophene-Indophenine Formation}
+\author{Sofia De Luca, Xavier Zaitzeff, Sterling Baird, Monique Ngan, Owen A. Melville,\\ Kelvin Chow, Harrison A. Mills, J\^onatas Faleiro Berbigier, Nipun Kumar Gupta,\\ and Dwight S. Seferos}
+\date{}
+
+\begin{document}
+\maketitle
+
+This document describes how the reaction conditions were chosen, lists the \nRuns{} reactions analysed in the article, and reports how much repeated reactions differed and how well the models predicted conditions they had not seen. Tables, figures and numbers in Sections~\ref{sec:bo} to~\ref{sec:course} are generated from the data files in the project repository (Section~\ref{sec:data}).
+
+\section{Materials and general procedures}\label{sec:materials}
+\todo{bring in Section S1 of the current Word SI unchanged}
+
+\section{Automated liquid dispensing and UV--Vis analysis}\label{sec:platform}
+\todo{bring in the platform and UV--Vis sections of the current Word SI, including calibration, extinction coefficients and example spectra}
+
+\section{Bayesian optimization}\label{sec:bo}
+
+\subsection{Objective and search space}
+The objective was to maximize the ratio of Bis-Indo to Mono-Indo concentration (bis-mono-R). Four variables were free: the volumes of \ce{H2SO4}, isatin solution and EDOT solution, and the reaction time. Toluene made up the remaining volume to \SI{5}{mL}. Table~\ref{tab:space} gives the bounds.
+
+\begin{table}[h]
+\centering\small
+\caption{Search space of the script that suggested the final batch (25 September 2025). The sum of \ce{H2SO4}, isatin and EDOT volumes was limited to \SI{5}{mL}.}
+\label{tab:space}
+\begin{tabular}{lcc}
+\toprule
+Variable & Lower bound & Upper bound \\
+\midrule
+\ce{H2SO4} (mL) & 0.08 & 0.18 \\
+Isatin solution (mL) & 0.5 & 2.5 \\
+EDOT solution (mL) & 0.5 & 2.5 \\
+Reaction time (h) & 0.5 & 5.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How the conditions were chosen}
+The \nRuns{} reactions cover \nCond{} distinct conditions, in four stages (the letters are used in Table~\ref{tab:record}):
+\begin{itemize}
+\item \textbf{I, initial conditions} (24 July to 6 August 2025): \nCondInitial{} conditions in duplicate, \nInitial{} reactions. \todo{Sofia: how were these six chosen? The draft says Latin hypercube sampling, but two of them share one composition and differ only in time}
+\item \textbf{F, further conditions} (11 to 19 August 2025): \nCondFurther{} conditions in duplicate, \nFurther{} reactions. The two conditions of 19 August match suggestions made with BayBE from the first 12 conditions. \todo{Nipun, Sofia: how were the six conditions of 11 to 15 August chosen?}
+\item \textbf{T, time course} (26 August, 5 and 11 September 2025): \nCondCourse{} reaction times at one composition, once on each of three days, \nCourse{} reactions (Section~\ref{sec:course}). The \SI{1}{h} point repeats a condition of 19 August.
+\item \textbf{B, model-suggested batch} (measured 23 February 2026): \nCondBatch{} conditions in duplicate, \nBatch{} reactions, from a batch of six suggestions (Table~\ref{tab:batch}).
+\end{itemize}
+
+An exploratory correlation analysis of the first 12 conditions, carried out before the time course, ranked reaction time highest (absolute correlation with bis-mono-R of 0.43). This ranking was not used to draw conclusions about parameter importance.
+
+\subsection{Model and acquisition function}
+The batch was generated with Ax~1.x and BoTorch,\cite{ax,botorch} using a Gaussian process with the sparse axis-aligned subspace (SAAS) prior,\cite{saas} which favours models in which few variables matter. The model was fitted by Markov chain Monte Carlo (512 warm-up steps, 256 samples) to the 46 reactions of stages I, F and T, each entered as a separate observation. The acquisition function was left at the Ax default. Compositions were scaled to a total of \SI{5}{mL} before fitting, because the volumes of stages I, F and T add up to \SI{5}{mL} without the \ce{H2SO4}.
+
+The script entered each measurement with a standard error of zero, so the model treated the ratios as free of noise. The repeats show that they were not (Section~\ref{sec:noise}). Section~\ref{sec:cv} therefore reports the model both with this setting and with the noise inferred from the data.
+
+\begin{table}[h]
+\centering\small
+\caption{The six suggested conditions, with the predicted ratio ($\pm$ standard error) and the ratios measured in duplicate. A dash marks suggestions without a measurement in the analysed dataset. The dataset records \SI{3.271}{mL} of EDOT for trial 47 instead of the suggested \SI{2.371}{mL}, see the note to Table~\ref{tab:record}.}
+\label{tab:batch}
+\begin{tabular}{cccccccc}
+\toprule
+Trial & \ce{H2SO4} (mL) & Isatin (mL) & EDOT (mL) & Toluene (mL) & Time (h) & Predicted & Measured \\
+\midrule
+\rows{batch}\bottomrule
+\end{tabular}
+\end{table}
+
+None of the four measured suggestions exceeded the highest ratio already in the dataset (\ratioMax{}, stage T).
+
+\section{Record of the analysed reactions}\label{sec:record}
+Table~\ref{tab:record} lists the \nRuns{} reactions. The ratio ranged from \ratioMin{} to \ratioMax{}.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{rrllccccccccc}
+\caption{The \nRuns{} analysed reactions. Cond.: condition number, shared by repeats. Stage: see Section~\ref{sec:bo}. Volumes are as recorded; in stages I, F and T, isatin, EDOT and toluene add up to \SI{5}{mL} and the \ce{H2SO4} is extra, whereas in stage B the \ce{H2SO4} is included. Dates are 2025, except 23 February 2026. Product amounts were not recorded in the data file for stage B.}\label{tab:record}\\
+\toprule
+No. & Cond. & Stage & Date & \ce{H2SO4} & Isatin & EDOT & Toluene & Time & Bis-Indo & Mono-Indo & Ratio \\
+ & & & & (mL) & (mL) & (mL) & (mL) & (h) & (mol) & (mol) & \\
+\midrule
+\endfirsthead
+\toprule
+No. & Cond. & Stage & Date & \ce{H2SO4} & Isatin & EDOT & Toluene & Time & Bis-Indo & Mono-Indo & Ratio \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rows{record}\end{longtable}
+\endgroup
+\noindent\textsuperscript{a}Value as recorded. The suggested volume was \SI{2.371}{mL}, with which the four volumes add up to \SI{5.000}{mL}; with \SI{3.271}{mL} they add up to \SI{5.900}{mL}. \todo{Jonatas: confirm which volume was dispensed}
+
+\section{Spread between repeated reactions}\label{sec:noise}
+Two reactions at the same condition on the same day differed little: the pooled standard deviation of the ratio was \sdSameDay{} (\nSameDayPairs{} pairs). In the time course, where each condition was run on three different days, it was \sdCourse{}. Pooled over all repeats of a condition, it was \sdPooled{}. Differences between conditions that are smaller than about 0.1 to 0.2 should therefore not be interpreted, especially when the reactions were run on different days.
+
+\section{Predictive performance of the models}\label{sec:cv}
+We tested whether the models could predict conditions they had not seen. All repeats of one condition were left out together, the model was fitted to the remaining conditions, and the left-out ratios were predicted. This was repeated for every condition. Leaving out single reactions instead would leave a repeat of the same condition in the training data and make the models look better than they are. The \SI{3.271}{mL} entry was taken as \SI{2.371}{mL} (Table~\ref{tab:record}).
+
+\begin{table}[h]
+\centering\small
+\caption{Prediction of left-out conditions. $R^2$ is $1-\mathrm{SS}_\mathrm{res}/\mathrm{SS}_\mathrm{tot}$: 1 is perfect, 0 is no better than the overall mean, and negative values are worse. MAE: mean absolute error of the ratio. GP: Gaussian process with the SAAS prior, fitted with Ax~0.5.0 and the bounds of Table~\ref{tab:space}, one random seed. The first two rows use the 46 reactions available when the final batch was suggested.}
+\label{tab:cv}
+\begin{tabular}{lccc}
+\toprule
+Model and data & Conditions & $R^2$ & MAE \\
+\midrule
+\rows{cv}\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{generated/parity}
+\caption{Measured ratios against predictions for left-out conditions, all \nRuns{} reactions. Left: Gaussian process with the campaign settings (zero noise); bars are one standard deviation of the prediction. Right: random forest (one seed). The dashed line marks perfect prediction. Neither model follows it.}
+\label{fig:parity}
+\end{figure}
+
+The Gaussian process explained almost none of the variation between left-out conditions ($R^2$ of \rTwoZeroAll{} to \rTwoLearnedAll{}), and the random forest did worse than the overall mean ($R^2 = \rTwoRF{}$; Table~\ref{tab:cv}, Fig.~\ref{fig:parity}). Feature importances from such models describe how a model fits its own training data. They are not evidence of which variables control the reaction, so the article reports none.
+
+\section{Time course}\label{sec:course}
+The time course used \SI{0.18}{mL} \ce{H2SO4}, \SI{1.8}{mL} isatin solution, \SI{2.4}{mL} EDOT solution and \SI{0.8}{mL} toluene. Table~\ref{tab:course} and Fig.~\ref{fig:course} show the three series.
+
+\begin{table}[h]
+\centering\small
+\caption{Bis-Indo:Mono-Indo ratio in the three time-course series, one reaction per day and time. SD: standard deviation of the three values.}
+\label{tab:course}
+\begin{tabular}{cccccc}
+\toprule
+Time (h) & 26 August & 5 September & 11 September & Mean & SD \\
+\midrule
+\rows{course}\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{generated/course}
+\caption{Ratio against reaction time for the three series of Table~\ref{tab:course}. Each point is one reaction; lines connect points of the same day.}
+\label{fig:course}
+\end{figure}
+
+In all three series the ratio was lower after \SI{5}{h} (\courseEnd{}) than after \SI{0.5}{h} (\courseStart{}). The decrease was not steady in every series, and the three days differed most at 3 and \SI{4}{h}. The time course covers one composition, so it does not show how time acts at other compositions.
+
+\section{Data and code availability}\label{sec:data}
+Data and code are in the project repository (\url{\repo}) under the MIT license. \todo{add the Zenodo version DOI} Table~\ref{tab:files} lists the files behind each section.
+
+\begin{table}[h]
+\centering\small
+\caption{Files behind this document.}
+\label{tab:files}
+\begin{tabular}{p{5.6cm}p{9.8cm}}
+\toprule
+File or folder & Contents \\
+\midrule
+\texttt{results.csv} & The \nRuns{} analysed reactions (Table~\ref{tab:record}) \\
+\texttt{campaign\_2025-09/} & Script, settings and output of the final batch (Tables~\ref{tab:space} and~\ref{tab:batch}) \\
+\texttt{loco\_cv\_original/} & Scripts that test the models on left-out conditions \\
+\texttt{loco\_cv\_rf\_vs\_saasbo.ipynb} & The same test as a notebook, with the volumes as recorded and wider bounds \\
+\texttt{paper/data/loco\_predictions.csv} & Predictions behind Table~\ref{tab:cv} and Fig.~\ref{fig:parity} \\
+\texttt{paper/make\_si.py} & Writes the tables, figures and numbers of this document \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Use of AI tools}\label{sec:ai}
+Table~\ref{tab:ai} lists the AI tools recorded in the repository's history.
+
+\begin{table}[h]
+\centering\small
+\caption{AI tools recorded in the repository, with the dates of their commits.}
+\label{tab:ai}
+\begin{tabular}{>{\raggedright}p{4.2cm}p{4.6cm}>{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+Tool & Dates & Use \\
+\midrule
+GitHub Copilot coding agent & August 2025 to June 2026 & Refactoring of the optimization script; plots, including the earlier feature-importance plots \\
+Claude Code (Anthropic) & December 2026 & Tests on left-out conditions, checks of the data, and drafting of this document \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{all authors: confirm this list, and add any AI use outside the repository}
+
+\FloatBarrier
+\begin{thebibliography}{9}
+\bibitem{ax} Ax: adaptive experimentation platform, \url{https://ax.dev}. \todo{use the article's reference}
+\bibitem{botorch} M. Balandat, B. Karrer, D. R. Jiang, S. Daulton, B. Letham, A. G. Wilson and E. Bakshy, \textit{Adv. Neural Inf. Process. Syst.}, 2020, \textbf{33}, 21524--21538.
+\bibitem{saas} D. Eriksson and M. Jankowiak, \textit{Proc. 37th Conf. Uncertainty in Artificial Intelligence}, 2021, \textbf{161}, 493--503.
+\end{thebibliography}
+\end{document}

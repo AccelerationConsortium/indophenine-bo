@@ -1,0 +1,114 @@
+"""Write every table, figure and in-text number of si.tex from committed data. Run from paper/."""
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+plt.rcParams.update({"pdf.fonttype": 42, "font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+OUT = Path("generated")
+OUT.mkdir(exist_ok=True)
+num = {}
+
+COND = ["acid", "isatin", "edot", "toluene", "time_s"]
+d = pd.read_csv("../results.csv").rename(columns={
+    "H2SO4": "acid", "isatin (mL)": "isatin", "edot (mL)": "edot", "toluene (mL)": "toluene",
+    "time (s)": "time_s", "bis (mol)": "bis", "mono (mol)": "mono", "bis:mono concentration": "ratio"})
+d["h"] = d.time_s / 3600
+d["cond"] = d.groupby(COND, sort=False).ngroup() + 1
+COURSE = ["Aug 26", "Sep 5", "Sep 11"]
+AUG = ["Aug 11", "Aug 13", "Aug 15", "Aug 19"]
+d["stage"] = np.select([d.Date.isin(COURSE), d.Date.isin(AUG), d.Date.eq("Feb 23")], ["T", "F", "B"], "I")
+num["nRuns"], num["nCond"] = len(d), d.cond.nunique()
+num["ratioMin"], num["ratioMax"] = f"{d.ratio.min():.2f}", f"{d.ratio.max():.2f}"
+for s, name in dict(I="Initial", F="Further", T="Course", B="Batch").items():
+    num[f"n{name}"] = int((d.stage == s).sum())
+    num[f"nCond{name}"] = d[d.stage == s].cond.nunique()
+
+# Full record
+def sci(v):
+    if pd.isna(v):
+        return "--"
+    m, e = f"{v:.2e}".split("e")
+    return f"${m}\\times10^{{{int(e)}}}$"
+
+rows = []
+for i, r in d.iterrows():
+    note = "\\textsuperscript{a}" if abs(r.edot - 3.271306) < 1e-6 else ""
+    rows.append(f"{i + 1} & {r.cond} & {r.stage} & {r.Date} & {r.acid:.3f} & {r.isatin:.3f} & {r.edot:.3f}{note} & "
+                f"{r.toluene:.3f} & {r.h:.2f} & {sci(r.bis)} & {sci(r.mono)} & {r.ratio:.3f} \\\\")
+(OUT / "record.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+# Suggested batch against measurements
+b = pd.read_csv("../campaign_2025-09/suggestions_202509251930.csv")
+rows = []
+for _, r in b.iterrows():
+    hit = d[(d.stage == "B") & ((d.acid - r.h2so4).abs() < 1e-4) & ((d.isatin - r.isatin).abs() < 1e-4)]
+    meas = ", ".join(f"{v:.2f}" for v in hit.ratio) or "--"
+    rows.append(f"{int(r.trial_idx)} & {r.h2so4:.3f} & {r.isatin:.3f} & {r.edot:.3f} & {r.toluene:.3f} & {r.time:.2f} & "
+                f"{r.predicted_bis_mono_concentration:.2f} $\\pm$ {r.predicted_bis_mono_sem:.2f} & {meas} \\\\")
+(OUT / "batch.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+# Spread between repeats
+def pooled(groups):
+    dev = groups.transform(lambda s: s - s.mean())
+    return np.sqrt((dev**2).sum() / (len(dev) - groups.ngroups))
+
+num["sdSameDay"] = f"{pooled(d.groupby(['cond', 'Date']).ratio):.3f}"
+num["sdPooled"] = f"{pooled(d.groupby('cond').ratio):.3f}"
+course = d[d.stage == "T"]
+num["sdCourse"] = f"{pooled(course.groupby('cond').ratio):.3f}"
+num["nSameDayPairs"] = int((d.groupby(["cond", "Date"]).size() == 2).sum())
+
+# Time course
+p = course.pivot(index="h", columns="Date", values="ratio")[COURSE]
+(OUT / "course.tex").write_text("\n".join(
+    f"{h:.1f} & " + " & ".join(f"{v:.3f}" for v in r) + f" & {r.mean():.3f} & {r.std():.3f} \\\\" for h, r in p.iterrows()) + "\n", encoding="utf-8")
+num["courseStart"] = f"{p.iloc[0].min():.2f} to {p.iloc[0].max():.2f}"
+num["courseEnd"] = f"{p.iloc[-1].min():.2f} to {p.iloc[-1].max():.2f}"
+fig, ax = plt.subplots(figsize=(3.6, 2.7))
+for c, m, k in zip(COURSE, "osD", ["#0072B2", "#D55E00", "#009E73"]):
+    ax.plot(p.index, p[c], marker=m, ms=5, lw=1, color=k, label=f"{c.split()[1]} {dict(Aug='August', Sep='September')[c[:3]]}")
+ax.set(xlabel="Reaction time (h)", ylabel="Bis-Indo:Mono-Indo ratio", ylim=(0, 1.25))
+ax.legend(frameon=False, title="2025", fontsize=8)
+fig.tight_layout(); fig.savefig(OUT / "course.pdf"); plt.close(fig)
+
+# Held-out prediction
+q = pd.read_csv("data/loco_predictions.csv", keep_default_na=False)
+def r2(y, m): return 1 - ((y - m) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+def score(s): return r2(s.observed, s.predicted), (s.observed - s.predicted).abs().mean()
+rows = []
+for name, sel in [
+    ("GP, campaign settings (zero noise), 46 reactions", dict(noise="zero", data="batch")),
+    ("GP, noise inferred, 46 reactions", dict(noise="learned", data="batch")),
+    ("GP, campaign settings (zero noise), all 54", dict(noise="zero", data="all")),
+    ("GP, noise inferred, all 54", dict(noise="learned", data="all")),
+]:
+    s = q[(q.model == "SAASBO GP") & (q.noise == sel["noise"]) & (q.data == sel["data"])]
+    a, e = score(s)
+    num["rTwo" + {"zero": "Zero", "learned": "Learned"}[sel["noise"]] + sel["data"].title()] = f"{a:.2f}"
+    rows.append(f"{name} & {s.condition.nunique()} & ${a:.2f}$ & {e:.2f} \\\\")
+rf = q[q.model == "random forest"].groupby("seed")[["observed", "predicted"]].apply(score)
+num["rTwoRF"] = f"{np.mean([x[0] for x in rf]):.2f}"
+rows.append(f"Random forest, all 54 (mean of 5 seeds) & {d.cond.nunique()} & ${num['rTwoRF']}$ & {np.mean([x[1] for x in rf]):.2f} \\\\")
+base = q[(q.model == "SAASBO GP") & (q.noise == "zero") & (q.data == "all")]
+mean_pred = pd.Series([base.observed[base.condition != c].mean() for c in base.condition], index=base.index)
+num["rTwoMean"] = f"{r2(base.observed, mean_pred):.2f}"
+rows.append(f"Mean of the other conditions, all 54 & {d.cond.nunique()} & ${num['rTwoMean']}$ & {(base.observed - mean_pred).abs().mean():.2f} \\\\")
+(OUT / "cv.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.0), sharex=True, sharey=True)
+for ax, s, t in [(axes[0], base, "Gaussian process"),
+                 (axes[1], q[(q.model == "random forest") & (q.seed == 0)], "Random forest")]:
+    ax.plot([0.2, 1.2], [0.2, 1.2], "--", color="0.5", lw=1)
+    if t.startswith("G"):
+        ax.errorbar(s.observed, s.predicted, yerr=s.sd.astype(float), fmt="none", ecolor="0.75", lw=0.8)
+    ax.scatter(s.observed, s.predicted, s=16, color="#0072B2", zorder=3)
+    ax.set(title=t, xlabel="Measured ratio", aspect="equal")
+axes[0].set_ylabel("Predicted ratio, condition held out")
+fig.tight_layout(); fig.savefig(OUT / "parity.pdf"); plt.close(fig)
+
+(OUT / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in num.items()), encoding="utf-8")
+print(num)
