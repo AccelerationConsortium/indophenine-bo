@@ -2,6 +2,7 @@
 body { font: 9.5pt/1.4 Arial, sans-serif; color: #111; overflow-wrap: anywhere }
 h1 { font-size: 17pt } h2 { font-size: 13pt; margin-top: 1.6em; border-top: 2px solid #111; padding-top: .5em; break-after: avoid }
 h3, h4, h5, h6 { font-size: 10pt; margin: .8em 0 .3em; break-after: avoid }
+.cut { color: #777; font-size: 8.5pt }
 .m, .h { font-size: 8.5pt; color: #444 } .h { margin: 0 0 .4em; break-after: avoid }
 .ai, .person { border-left: 3px solid #1f5fa8; padding: 2px 0 2px 9px; margin: 0 0 1.2em } .person { border-color: #c0561a }
 pre, code { font: 7.8pt/1.35 Consolas, monospace; white-space: pre-wrap } pre { background: #f4f4f4; padding: 5px }

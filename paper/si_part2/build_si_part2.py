@@ -89,11 +89,13 @@ for n in sorted(threads):
         body.append(f'<div class="{"ai" if ai or drafted else "person"}"><p class="h"><b>{who}</b>{" (drafted with Claude Code)" if drafted else ""} · '
                     f'{label} · {when} UTC · <a href="{p["html_url"]}">link</a></p>{rendered[p["html_url"]] or "<p><i>No text.</i></p>"}</div>')
 
+# prompts and replies of the local Claude Code session, with private details already removed
+session = (HERE / "claude_session.html").read_text(encoding="utf8")
 front = (HERE / "front.html").read_text(encoding="utf8")
 last = max(p["created_at"] for t in threads.values() for _, p in t["posts"])[:10]
 values = {"threads": len(threads), "posts": sum(posts.values()), "ai": posts["AI tool"], "drafted": posts["person, AI-drafted"],
           "person": posts["person"], "last": last, "toc": "".join(toc), "css": (HERE / "style.css").read_text(encoding="utf8")}
-page = re.sub(r"\{\{(\w+)\}\}", lambda m: str(values[m[1]]), front) + "".join(body) + "</body></html>"
+page = re.sub(r"\{\{(\w+)\}\}", lambda m: str(values[m[1]]), front) + "".join(body) + session + "</body></html>"
 out = HERE / "build"
 out.mkdir(exist_ok=True)
 (out / "si_part2.html").write_text(page, encoding="utf8")
