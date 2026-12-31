@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Merged the experimental sections and figures of the coauthors' Word SI (14 December 2026) into `paper/si.tex`.
 - Added `campaign_2025-08/`: the BayBE notebook of August 2025 (commit `722dbbe`).
 - Added `campaign_2025-09/`: the script and output that produced the final batch of suggestions (commit `a47b618`), which was only on the branch of the closed PR #8.
+- Added `paper/si_part2.pdf` and the script that builds it: the prompts to AI tools, their posted outputs and the project discussion, from all issue and pull request threads.
 - Added `CITATION.cff`, `.zenodo.json` and `.gitattributes` for a Zenodo release.
 
 ## [0.1.7] - 2026-12-23
