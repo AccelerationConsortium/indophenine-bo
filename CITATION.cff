@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+type: software
+title: "indophenine-bo: data and code for Bayesian optimization of mono- and bisthiophene-indophenine selectivity"
+repository-code: "https://github.com/AccelerationConsortium/indophenine-bo"
+license: MIT
+keywords:
+  - indophenine
+  - Bayesian optimization
+  - self-driving laboratory
+  - automated synthesis
+  - reaction selectivity
+  - isatin
+  - EDOT
+authors:
+  - family-names: "De Luca"
+    given-names: "Sofia"
+    affiliation: "Department of Chemistry, University of Toronto; Acceleration Consortium, University of Toronto"
+  - family-names: "Zaitzeff"
+    given-names: "Xavier"
+    affiliation: "Department of Mechanical Engineering, Brigham Young University"
+  - family-names: "Baird"
+    given-names: "Sterling G."
+    affiliation: "Department of Mechanical Engineering, Brigham Young University; Acceleration Consortium, University of Toronto"
+    orcid: "https://orcid.org/0000-0002-4491-6876"
+  - family-names: "Ngan"
+    given-names: "Monique"
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: "Melville"
+    given-names: "Owen A."
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: "Chow"
+    given-names: "Kelvin"
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: "Mills"
+    given-names: "Harrison A."
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: "Faleiro Berbigier"
+    given-names: "Jônatas"
+    affiliation: "Department of Chemistry, University of Toronto"
+  - family-names: "Gupta"
+    given-names: "Nipun Kumar"
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: "Seferos"
+    given-names: "Dwight S."
+    affiliation: "Department of Chemistry, University of Toronto; Department of Chemical Engineering and Applied Chemistry, University of Toronto; Acceleration Consortium, University of Toronto"

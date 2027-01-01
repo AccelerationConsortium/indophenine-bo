@@ -1,0 +1,305 @@
+% Supplementary Information. Build from paper/: python make_si.py && latexmk -pdf si.tex
+% Numbers in the text are macros written by make_si.py from ../results.csv and data/.
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,array,amsmath,xcolor}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\usepackage[super,sort&compress,comma]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[skip=6pt,font=small]{caption}
+\setlength{\LTcapwidth}{\textwidth}
+\usepackage[section]{placeins}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TO DO: #1]}}}
+\newcommand{\repo}{https://github.com/AccelerationConsortium/indophenine-bo}
+% Table rows from a file. Plain \input fails right before \bottomrule.
+\makeatletter\newcommand{\rows}[1]{\@@input generated/#1 }\makeatother
+\input{generated/numbers}
+
+\title{Supplementary Information\\[2mm]\large Reaction Selectivity and Landscape Exploration in Mono- and Bisthiophene-Indophenine Formation}
+\author{Sofia De Luca, Xavier Zaitzeff, Sterling Baird, Monique Ngan, Owen A. Melville,\\ Kelvin Chow, Harrison A. Mills, J\^onatas Faleiro Berbigier, Nipun Kumar Gupta,\\ and Dwight S. Seferos}
+\date{}
+
+\begin{document}
+\maketitle
+
+This document gives the experimental procedures, describes how the reaction conditions were chosen, lists the \nRuns{} reactions analysed in the article, and reports how much repeated reactions differed and how well the models predicted conditions they had not seen. The data tables, figures and statistics in Sections~\ref{sec:bo} to~\ref{sec:course} are generated from the data files in the project repository (Section~\ref{sec:data}).
+
+\section{Materials and synthesis}\label{sec:materials}
+\subsection{Materials}
+To maintain solubility of the isatin derivative in common organic solvents, a branched 2-ethylhexyl side chain was introduced at the nitrogen position. 3,4-Ethylenedioxythiophene (EDOT) conformationally locks the molecule into a nearly planar anti conformation.\cite{hwang} EDOT, toluene, 1-bromo-2-ethylhexane, dichloromethane (DCM), potassium carbonate, methanol (MeOH), isatin and sulfuric acid (\ce{H2SO4}, \SI{18}{M}) were purchased from Sigma-Aldrich and used as received. Spectrograde chloroform (\ce{CHCl3}) was purchased from ACP Chemicals and used as received.
+
+\subsection{Synthesis of 1-(2-ethylhexyl)indoline-2,3-dione (3)}
+A mixture of isatin (\textbf{1}, \SI{100}{mg}, \SI{0.680}{mmol}), 1-bromo-2-ethylhexane (\textbf{2}, \SI{131}{mg}, \SI{0.680}{mmol}) and potassium carbonate (\SI{94}{mg}, \SI{0.680}{mmol}) in DMF (\SI{20}{mL}) was stirred at \SI{60}{\celsius} for \SI{24}{h} (Fig.~\ref{fig:synthesis}). The reaction mixture was cooled to room temperature and subjected to liquid--liquid extraction using water and dichloromethane. The organic phase was collected and concentrated under reduced pressure. The crude product was purified by column chromatography using dichloromethane as the eluent to afford compound \textbf{3} as a viscous red liquid (92\% yield). \todo{Sofia: the Word SI heading mentions NMR, but no NMR data are given}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{figures/synthesis}
+\caption{Synthesis of 1-(2-ethylhexyl)indoline-2,3-dione (\textbf{3}).}
+\label{fig:synthesis}
+\end{figure}
+
+\subsection{Reagent solutions}
+\textbf{Isatin solution}, \SI{0.0285}{M}: Compound \textbf{3} (\SI{0.3696}{g}, \SI{0.0014}{mol}) was diluted to \SI{50}{mL} with toluene in a volumetric flask. The solution was orange and transparent.
+
+\textbf{EDOT solution}, \SI{0.0285}{M}: EDOT (\SI{0.15}{mL}, \SI{0.0014}{mol}) was diluted to \SI{50}{mL} with toluene in a volumetric flask. The solution was transparent and colourless.
+
+Both concentrations were the same throughout the study.
+
+\subsection{Possible isomers of the products}
+Fig.~\ref{fig:isomers} shows the possible stereoisomers of the two products.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/isomers}
+\caption{Stereoisomers of the indophenine products. The bisthiophene indophenine (Bis-Indo, blue) can form six E/Z stereoisomers (Z-E-Z, Z-Z-Z, Z-E-E, Z-Z-E, E-E-E and E-Z-E), and the monothiophene indophenine (Mono-Indo, red) three (Z-Z, Z-E and E-E). The UV--Vis analysis does not distinguish isomers.}
+\label{fig:isomers}
+\end{figure}
+
+\section{Automated dispensing and UV--Vis analysis}\label{sec:platform}
+\subsection{Liquid dispenser}
+The dispenser, shown in Fig.~2 of the main text, has two main parts: (1) a Genmitsu 4040-PRO CNC machine, an XYZ gantry modified to hold a 3D-printed dispenser head and move it to set coordinates, and (2) two Tricontinent C2000 6-port syringe pumps with polytetrafluoroethylene (PTFE) heads and \SI{0.5}{mL} syringes. One pump dispensed aqueous and the other organic reagents, to minimize cross-contamination and premature reaction. The pumps and the gantry were controlled in Python.
+
+Six reactions of about \SI{5}{mL} were run in parallel in separate \SI{20}{mL} vials. Toluene, water and the isatin and EDOT solutions were stored in reagent bottles and connected to the pumps with perfluoroalkoxy (PFA) tubing (external diameter 1/16~inch, internal diameter 1/20~inch). The \ce{H2SO4} was stored in a glass vial. All wetted parts were made of fluoropolymers, and tubing of set lengths was used to account for the dead volume. The wetted parts were washed between reagents. The vials were held in fixed positions on a 3D-printed rack above homemade stir plates. Dispensing, reaction start and timed quenching ran without manual intervention. \todo{Sofia: add the stirring speed, and confirm that all reactions ran at room temperature, as the scheme in Fig.~\ref{fig:isomers} says}
+
+\subsection{Work-up and UV--Vis measurement}\label{sec:uvvis}
+At the end of the reaction time, the dispenser added \SI{1.0}{mL} of water to stop the reaction. Toluene was removed by rotary evaporation, and the remaining water was discarded. The solid product was dissolved in the reaction vial in \SI{5}{mL} of 20\% MeOH in \ce{CHCl3}, and an aliquot of 20 to \SI{40}{\micro L} was diluted in \SI{3}{mL} of \ce{CHCl3} for UV--Vis analysis.
+
+Absorption spectra were taken from 200 to \SI{800}{nm} on a Cary 5000 UV-Vis-NIR spectrophotometer in quartz cuvettes, after a blank of pure \ce{CHCl3}. Concentrations were calculated with the Beer--Lambert law from the absorbance at the main band of each product, after normalization to correct for background. The band positions and molar extinction coefficients of the pure compounds were taken from Ren et al.:\cite{ren} \SI{473}{nm} and \SI{24728}{M^{-1}.cm^{-1}} for Mono-Indo, and \SI{633}{nm} and \SI{96932}{M^{-1}.cm^{-1}} for Bis-Indo. The ratio of the two concentrations is bis-mono-R.
+
+In the spectra of the pure compounds reported by Ren et al.,\cite{ren} the two absorption maxima are well separated, with limited contributions from the other species at each wavelength. The concentrations were therefore estimated independently, without spectral deconvolution. EDOT also reduces the number of isomers formed, because intramolecular S$\cdots$O interactions favour the ZEZ configuration of Bis-Indo.\cite{hwang} Minor contributions from other isomers cannot be excluded.
+
+Fig.~\ref{fig:spectra} shows the spectra. The bands at 473 and \SI{634}{nm} agree with the values reported for Mono-Indo and Bis-Indo.\cite{ren} The shift to longer wavelength for Bis-Indo is expected for the longer conjugation and smaller HOMO--LUMO gap.\cite{agarwal}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/spectra}
+\caption{UV--Vis spectra of the \nRuns{} reactions. Absorbances depend on the aliquot volume (20 to \SI{40}{\micro L}) and should not be compared between samples.}
+\label{fig:spectra}
+\end{figure}
+
+\subsection{Computed effect of solvent on the UV--Vis analysis}
+To estimate whether residual solvent could affect the analysis, time-dependent density functional theory (TD-DFT) calculations were performed for both products in DCM, \ce{CHCl3}, toluene and MeOH, using the $\omega$B97X-D functional, the 6-31+G(d,p) basis set and the SMD implicit solvation model in Gaussian~16. The lowest 30 singlet excited states were considered. Table~\ref{tab:solvents} and Fig.~\ref{fig:solvents} give the results.
+
+\begin{table}[h]
+\centering\small
+\caption{Absorption wavelengths ($\lambda$) and oscillator strengths ($f$) from TD-DFT in four solvents.}
+\label{tab:solvents}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Bis-Indo} & \multicolumn{2}{c}{Mono-Indo} \\
+Solvent & $\lambda$ (nm) & $f$ & $\lambda$ (nm) & $f$ \\
+\midrule
+DCM & 575 & 2.1697 & 480 & 1.2503 \\
+\ce{CHCl3} & 576 & 2.1786 & 480 & 1.2721 \\
+Toluene & 580 & 2.1948 & 482 & 1.3064 \\
+MeOH & 566 & 2.1305 & 477 & 1.1958 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/solvents}
+\caption{The values of Table~\ref{tab:solvents}: (A) absorption wavelengths and (B) oscillator strengths.}
+\label{fig:solvents}
+\end{figure}
+
+The computed wavelength varied by \SI{14}{nm} for Bis-Indo (566 to \SI{580}{nm}) and \SI{5}{nm} for Mono-Indo (477 to \SI{482}{nm}). The measured solutions were almost entirely \ce{CHCl3}, with traces of MeOH, so the four pure solvents span a much wider range than the measurements did. Residual solvent is therefore unlikely to cause a large systematic error in bis-mono-R.
+
+\section{Bayesian optimization}\label{sec:bo}
+
+\subsection{Objective and search space}
+The objective was to maximize the ratio of Bis-Indo to Mono-Indo concentration (bis-mono-R). Four variables were free: the volumes of \ce{H2SO4}, isatin solution and EDOT solution, and the reaction time. Toluene made up the remaining volume to \SI{5}{mL}. Table~\ref{tab:space} gives the bounds.
+
+\begin{table}[h]
+\centering\small
+\caption{Search space of the script that suggested the final batch (25 September 2025). The sum of \ce{H2SO4}, isatin and EDOT volumes was limited to \SI{5}{mL}.}
+\label{tab:space}
+\begin{tabular}{lcc}
+\toprule
+Variable & Lower bound & Upper bound \\
+\midrule
+\ce{H2SO4} (mL) & 0.08 & 0.18 \\
+Isatin solution (mL) & 0.5 & 2.5 \\
+EDOT solution (mL) & 0.5 & 2.5 \\
+Reaction time (h) & 0.5 & 5.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How the conditions were chosen}
+The \nRuns{} reactions cover \nCond{} distinct conditions, in four stages (the letters are used in Table~\ref{tab:record}):
+\begin{itemize}
+\item \textbf{I, initial conditions} (24 July to 6 August 2025): \nCondInitial{} conditions in duplicate, \nInitial{} reactions. \todo{Sofia: how were these six chosen? The Word SI says Latin hypercube sampling, but two of them share one composition and differ only in time}
+\item \textbf{F, further conditions} (11 to 19 August 2025): \nCondFurther{} conditions in duplicate, \nFurther{} reactions. The two conditions of 19 August are two of the six suggestions made with BayBE from the first 12 conditions. \todo{Nipun, Sofia: how were the six conditions of 11 to 15 August chosen?}
+\item \textbf{T, time course} (26 August, 5 and 11 September 2025): \nCondCourse{} reaction times at one composition, once on each of three days, \nCourse{} reactions (Section~\ref{sec:course}). The \SI{1}{h} point repeats a condition of 19 August.
+\item \textbf{B, model-suggested batch} (measured 23 February 2026): \nCondBatch{} conditions in duplicate, \nBatch{} reactions, from a batch of six suggestions (Table~\ref{tab:batch}).
+\end{itemize}
+
+An exploratory analysis of the first 12 conditions, carried out before the time course, gave no consistent ranking of the variables. Reaction time had the highest absolute correlation with bis-mono-R (0.43), whereas a random forest ranked toluene volume first and time second (notebook in \texttt{campaign\_2025-08/}). These rankings were not used to draw conclusions about parameter importance.
+
+\subsection{Model and acquisition function}
+The batch was generated with Ax and BoTorch,\cite{ax,botorch} using a Gaussian process with the sparse axis-aligned subspace (SAAS) prior,\cite{saas} which favours models in which few variables matter and has been used for other optimization problems with few experiments.\cite{baird} The model was fitted by Markov chain Monte Carlo (512 warm-up steps, 256 samples) to the 46 reactions of stages I, F and T, each entered as a separate observation. The acquisition function was left at the Ax default. The script uses the interface of Ax version~1; the exact version was not recorded. Compositions were scaled to a total of \SI{5}{mL} before fitting, because the volumes of stages I, F and T add up to \SI{5}{mL} without the \ce{H2SO4}.
+
+The script entered each measurement with a standard error of zero, so the model treated the ratios as free of noise. The repeats show that they were not (Section~\ref{sec:noise}). Section~\ref{sec:cv} therefore reports the model both with this setting and with the noise inferred from the data.
+
+\begin{table}[h]
+\centering\small
+\caption{The six suggested conditions, with the predicted ratio ($\pm$ standard error) and the ratios measured in duplicate. A dash marks suggestions without a measurement in the analysed dataset. The dataset records \SI{3.271}{mL} of EDOT for trial 47 instead of the suggested \SI{2.371}{mL}, see the note to Table~\ref{tab:record}.}
+\label{tab:batch}
+\begin{tabular}{cccccccc}
+\toprule
+Trial & \ce{H2SO4} (mL) & Isatin (mL) & EDOT (mL) & Toluene (mL) & Time (h) & Predicted & Measured \\
+\midrule
+\rows{batch}\bottomrule
+\end{tabular}
+\end{table}
+
+No single reaction of this batch exceeded the highest ratio already in the dataset (\ratioMax{}, stage T). Averaged over repeats, trial 50 has the highest ratio of any condition (\topMean{}, $n=\topN{}$), but the next condition is practically equal (\nextMean{}, $n=\nextN{}$: \SI{1}{h} at the time-course composition). The data do not distinguish the two.
+
+\section{Record of the analysed reactions}\label{sec:record}
+Table~\ref{tab:record} lists the \nRuns{} reactions. The ratio ranged from \ratioMin{} to \ratioMax{}.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.95}
+\begin{longtable}{rrllccccccccc}
+\caption{The \nRuns{} analysed reactions. EX: experiment number. Cond.: condition number, shared by repeats. Stage: see Section~\ref{sec:bo}. Volumes are as recorded; in stages I, F and T, isatin, EDOT and toluene add up to \SI{5}{mL} and the \ce{H2SO4} is extra, whereas in stage B the \ce{H2SO4} is included. Dates are 2025, except 23 February 2026. Product amounts were not recorded in the data file for stage B.}\label{tab:record}\\
+\toprule
+EX & Cond. & Stage & Date & \ce{H2SO4} & Isatin & EDOT & Toluene & Time & Bis-Indo & Mono-Indo & Ratio \\
+ & & & & (mL) & (mL) & (mL) & (mL) & (h) & (mol) & (mol) & \\
+\midrule
+\endfirsthead
+\toprule
+EX & Cond. & Stage & Date & \ce{H2SO4} & Isatin & EDOT & Toluene & Time & Bis-Indo & Mono-Indo & Ratio \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rows{record}\end{longtable}
+\endgroup
+\noindent\textsuperscript{a}Value as recorded. The suggested volume was \SI{2.371}{mL}, with which the four volumes add up to \SI{5.000}{mL}; with \SI{3.271}{mL} they add up to \SI{5.900}{mL}. \todo{Jonatas: confirm which volume was dispensed}
+
+\section{Spread between repeated reactions}\label{sec:noise}
+For two reactions at the same condition on the same day, the pooled standard deviation of the ratio was \sdSameDay{} (\nSameDayPairs{} pairs; largest difference \maxPairGap{}). In the time course, where each condition was run on three different days, it was \sdCourse{}. Pooled over all repeats of a condition, it was \sdPooled{}. With these values, two single reactions at the same condition would differ by up to about \diffSameDay{} on the same day and \diffCourse{} on different days (95\% range, $1.96\sqrt{2}$ standard deviations). Smaller differences between single reactions should not be interpreted.
+
+\section{Predictive performance of the models}\label{sec:cv}
+We tested whether the models could predict conditions they had not seen. All repeats of one condition were left out together, the model was fitted to the remaining conditions, and the left-out ratios were predicted. This was repeated for every condition. Leaving out single reactions instead would leave a repeat of the same condition in the training data and make the models look better than they are. The \SI{3.271}{mL} entry was taken as \SI{2.371}{mL} (Table~\ref{tab:record}).
+
+\begin{table}[h]
+\centering\small
+\caption{Prediction of left-out conditions. $R^2$ is $1-\mathrm{SS}_\mathrm{res}/\mathrm{SS}_\mathrm{tot}$: 1 is perfect, 0 is no better than the overall mean, and negative values are worse. MAE: mean absolute error of the ratio. GP: Gaussian process with the SAAS prior, fitted with Ax~0.5.0 and the bounds of Table~\ref{tab:space}. Zero noise is the setting used in the campaign. For $R^2$, the lowest and highest value over the random seeds is given. The rows with 46 reactions use the data available when the final batch was suggested.}
+\label{tab:cv}
+\begin{tabular}{lccccc}
+\toprule
+Model & Reactions & Conditions & Seeds & $R^2$ & MAE \\
+\midrule
+\rows{cv}\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{generated/parity}
+\caption{Measured ratios against predictions for left-out conditions, all \nRuns{} reactions. Left: Gaussian process with the campaign settings (zero noise, one seed); bars are one standard deviation of the prediction. Right: random forest (one seed). The dashed line marks perfect prediction. Neither model follows it.}
+\label{fig:parity}
+\end{figure}
+
+The Gaussian process explained almost none of the variation between left-out conditions (Table~\ref{tab:cv}, Fig.~\ref{fig:parity}), and the random forest did worse than the mean of the other conditions. With wider bounds and the EDOT entry as recorded, the notebook in Table~\ref{tab:files} gives a Gaussian-process $R^2$ of $-0.08$ to $-0.02$, so even the sign depends on these choices. Feature importances from such models describe how a model fits its own training data. They are not evidence of which variables control the reaction.
+
+\section{Time course}\label{sec:course}
+The time course used \SI{0.18}{mL} \ce{H2SO4}, \SI{1.8}{mL} isatin solution, \SI{2.4}{mL} EDOT solution and \SI{0.8}{mL} toluene. Table~\ref{tab:course} and Fig.~\ref{fig:course} show the three series.
+
+\begin{table}[h]
+\centering\small
+\caption{Bis-Indo:Mono-Indo ratio in the three time-course series, one reaction per day and time. SD: standard deviation of the three values.}
+\label{tab:course}
+\begin{tabular}{cccccc}
+\toprule
+Time (h) & 26 August & 5 September & 11 September & Mean & SD \\
+\midrule
+\rows{course}\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{generated/course}
+\caption{Ratio against reaction time for the three series of Table~\ref{tab:course}. Each point is one reaction; lines connect points of the same day.}
+\label{fig:course}
+\end{figure}
+
+Fig.~\ref{fig:products} shows the two products separately. From 1 to \SI{5}{h}, Bis-Indo stayed between about 4 and 7\% of the isatin in all three series, while Mono-Indo rose from 5\% to 8 to 22\%. The lower ratio at \SI{5}{h} therefore comes mainly from more Mono-Indo. The series of 26 August differs from the other two in the amount of Mono-Indo.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{generated/products}
+\caption{Share of the isatin converted to each product in the time course, calculated from the amounts in Table~\ref{tab:record} with two isatin units per molecule. One reaction per point.}
+\label{fig:products}
+\end{figure}
+
+In all three series the ratio was lower after \SI{5}{h} (\courseEnd{}) than after \SI{0.5}{h} (\courseStart{}). The decrease was not steady in every series, and the three days differed most at 3 and \SI{4}{h}. The time course covers one composition, so it does not show how time acts at other compositions.
+
+\section{Proposed mechanism}\label{sec:mechanism}
+\todo{add the mechanism figure of the Word SI (acid-catalysed condensation, adapted from Tormos et al., J. Am. Chem. Soc., 1993, 115, 11512) once it is confirmed that it was redrawn or that reuse is permitted}
+
+\section{Data and code availability}\label{sec:data}
+Data and code are in the project repository (\url{\repo}) under the MIT license. \todo{Kelvin, Monique: the Word SI says the device-control code is public, but it is not in this repository; add its link} \todo{add the Zenodo version DOI} Table~\ref{tab:files} lists the files behind each section.
+
+\begin{table}[h]
+\centering\small
+\caption{Files behind this document.}
+\label{tab:files}
+\begin{tabular}{p{6.4cm}>{\raggedright\arraybackslash}p{9.2cm}}
+\toprule
+File or folder & Contents \\
+\midrule
+\texttt{results.csv} & The \nRuns{} analysed reactions (Table~\ref{tab:record}) \\
+\texttt{campaign\_2025-08/} & BayBE notebook with the exploratory rankings and six suggestions \\
+\texttt{campaign\_2025-09/} & Script, settings and output of the final batch (Tables~\ref{tab:space} and~\ref{tab:batch}) \\
+\texttt{loco\_cv\_original/} & Scripts that test the models on left-out conditions \\
+\texttt{loco\_cv\_rf\_vs\_saasbo.ipynb} & The same test as a notebook, with the volumes as recorded and wider bounds \\
+\texttt{paper/data/loco\_predictions.csv} & Predictions behind Table~\ref{tab:cv} and Fig.~\ref{fig:parity} \\
+\texttt{paper/data/experiment\_numbers.csv} & Links EX numbers to the rows of \texttt{results.csv} \\
+\texttt{paper/make\_si.py} & Writes the tables, figures and statistics of Sections~\ref{sec:bo} to~\ref{sec:course} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Use of AI tools}\label{sec:ai}
+Table~\ref{tab:ai} lists the AI tools recorded in the repository's history. Part~2 of the Supplementary Information (\texttt{paper/si\_part2.pdf}) prints the prompts and the outputs posted in the repository's issues and pull requests, and the prompts and replies of the Claude Code session in which this document was drafted.
+
+\begin{table}[h]
+\centering\small
+\caption{AI tools recorded in the repository, with the dates of their commits.}
+\label{tab:ai}
+\begin{tabular}{>{\raggedright}p{4.2cm}p{4.6cm}>{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+Tool & Dates & Use \\
+\midrule
+GitHub Copilot coding agent & August 2025 to June 2026 & Writing and refactoring of the optimization script, including the first version with the SAAS prior; plots, including the earlier feature-importance plots \\
+Edison Scientific (literature search) & May 2026 & Search on possible journals, run by the Copilot coding agent \\
+Claude Code (Anthropic) & December 2026 & Tests on left-out conditions, checks of the data, and drafting and editing of this document \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{all authors: confirm this list, and add any AI use outside the repository}
+
+\FloatBarrier
+\begin{thebibliography}{9}
+\bibitem{hwang} K. Hwang, M.-H. Lee, J. Kim, Y.-J. Kim, Y. Kim, H. Hwang, I.-B. Kim and D.-Y. Kim, \textit{Macromolecules}, 2020, \textbf{53}, 1977--1987.
+\bibitem{ren} S. Ren, A. Habibi, P. Ni, H. Nahdi, F. Z. Bouanis, S. Bourcier, G. Clavier, M. Frigoli and A. Yassar, \textit{Dyes Pigments}, 2023, \textbf{213}, 111136.
+\bibitem{agarwal} G. Agarwal, H. A. Doan, L. A. Robertson, L. Zhang and R. S. Assary, \textit{Chem. Mater.}, 2021, \textbf{33}, 8133--8144.
+\bibitem{ax} M. Olson, E. Santorella, L. C. Tiao, S. Cakmak, M. Garrard, S. Daulton, Z. J. Lin, S. Ament, B. Beckerman, E. Onofrey, P. Igusti, C. Lara, B. Letham, C. Cardoso, S. S. Shen, A. C. Lin, M. Grange, E. Kashtelyan, D. Eriksson, M. Balandat and E. Bakshy, in \textit{Proceedings of the Fourth International Conference on Automated Machine Learning}, PMLR, 2025, 21/1--25.
+\bibitem{botorch} M. Balandat, B. Karrer, D. R. Jiang, S. Daulton, B. Letham, A. G. Wilson and E. Bakshy, \textit{arXiv}, 2020, preprint, arXiv:1910.06403.
+\bibitem{saas} D. Eriksson and M. Jankowiak, in \textit{Proceedings of the Thirty-Seventh Conference on Uncertainty in Artificial Intelligence}, PMLR, 2021, pp. 493--503.
+\bibitem{baird} S. G. Baird, M. Liu and T. D. Sparks, \textit{Comput. Mater. Sci.}, 2022, \textbf{211}, 111505.
+\end{thebibliography}
+\end{document}

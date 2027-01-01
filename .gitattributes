@@ -1,0 +1,6 @@
+# Left out of release archives (Zenodo). Still in the repository.
+.github/ export-ignore
+.vscode/ export-ignore
+CLAUDE.md export-ignore
+instructions.txt export-ignore
+*.docx export-ignore

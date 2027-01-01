@@ -1,0 +1,11 @@
+@page { size: letter; margin: 18mm 17mm 18mm; @bottom-center { content: "SI Part 2, page " counter(page); font: 8pt Arial; color: #555 } }
+body { font: 9.5pt/1.4 Arial, sans-serif; color: #111; overflow-wrap: anywhere }
+h1 { font-size: 17pt } h2 { font-size: 13pt; margin-top: 1.6em; border-top: 2px solid #111; padding-top: .5em; break-after: avoid }
+h3, h4, h5, h6 { font-size: 10pt; margin: .8em 0 .3em; break-after: avoid }
+.cut { color: #777; font-size: 8.5pt }
+.m, .h { font-size: 8.5pt; color: #444 } .h { margin: 0 0 .4em; break-after: avoid }
+.ai, .person { border-left: 3px solid #1f5fa8; padding: 2px 0 2px 9px; margin: 0 0 1.2em } .person { border-color: #c0561a }
+pre, code { font: 7.8pt/1.35 Consolas, monospace; white-space: pre-wrap } pre { background: #f4f4f4; padding: 5px }
+table { border-collapse: collapse; font-size: 8pt; width: 100% } td, th { border: 1px solid #bbb; padding: 2px 4px; text-align: left; vertical-align: top }
+blockquote { margin: .4em 0 .4em .4em; padding-left: 8px; border-left: 2px solid #bbb; color: #444 } a { color: #1f5fa8 }
+.toc { table-layout: fixed } .toc th:nth-child(1) { width: 6% } .toc th:nth-child(3) { width: 14% } .toc th:nth-child(4) { width: 13% } .toc th:nth-child(5) { width: 7% }
